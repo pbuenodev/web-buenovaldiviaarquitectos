@@ -1,12 +1,9 @@
 {
   "origen": "Laboratorios Tecnolab",
   "nombre": "Laboratorios Tecnolab",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Quinta Normal",
+  "ubicacion": "Quinta Normal, Santiago",
+  "texto": "Laboratorio de mecánica de suelos ubicado en Óscar Chanks 4869, comuna de Quinta Normal, 582 m² construidos",
   "categoria": "comercial",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 21
 }

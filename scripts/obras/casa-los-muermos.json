@@ -2,11 +2,19 @@
   "origen": "Casa en Los Muermos -Llanquihue",
   "nombre": "Casa en Los Muermos",
   "ciudad": "Los Muermos",
-  "ubicacion": "Por confirmar",
+  "ubicacion": "Yerbas Buenas, Los Muermos, Región de Los Lagos",
+  "texto": "Ubicada en el Lote A1 de la Hijuela N.º 2, Yerbas Buenas, comuna de Los Muermos, provincia de Llanquihue, Región de Los Lagos",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
-  "orden": 15
+  "orden": 15,
+  "secuencia": [
+    "00.webp",
+    "01.webp",
+    "02.webp",
+    "08.webp",
+    "03.webp",
+    "04.webp",
+    "05.webp",
+    "07.webp",
+    "06.webp"
+  ]
 }

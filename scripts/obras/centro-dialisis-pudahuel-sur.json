@@ -2,11 +2,8 @@
   "origen": "Centro de Dialisis Pudahuel Sur",
   "nombre": "Centro de Diálisis Pudahuel Sur",
   "ciudad": "Pudahuel",
-  "ubicacion": "Por confirmar",
+  "ubicacion": "Pudahuel, Santiago",
+  "texto": "Ubicado en San Ignacio 297, comuna de Pudahuel, 321 m² construidos",
   "categoria": "comercial",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 20
 }

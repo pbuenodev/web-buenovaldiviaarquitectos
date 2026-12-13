@@ -1,12 +1,9 @@
 {
   "origen": "Colegio Ecole Noel",
   "nombre": "Colegio Ecole Noel",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "San Miguel",
+  "ubicacion": "San Miguel, Santiago",
+  "texto": "Colegio de enseñanza básica ubicado en San Nicolás 1520, comuna de San Miguel, 2.115 m² construidos",
   "categoria": "colegios",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 23
 }

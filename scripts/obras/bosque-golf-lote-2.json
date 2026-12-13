@@ -1,13 +1,9 @@
 {
   "origen": "Bosque Golf - Marbella/Lote 2",
   "nombre": "Bosque Golf, Lote 2",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Marbella",
+  "ubicacion": "Complejo Turístico Marbella, Quinta Región",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 2,
   "album": "bosque-golf-el-condominio"
 }

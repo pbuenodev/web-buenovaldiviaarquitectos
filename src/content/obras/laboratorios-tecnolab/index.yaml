@@ -1,6 +1,7 @@
 nombre: "Laboratorios Tecnolab"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Quinta Normal"
+ubicacion: "Quinta Normal, Santiago"
+texto: "Laboratorio de mecánica de suelos ubicado en Óscar Chanks 4869, comuna de Quinta Normal, 582 m² construidos"
 categoria: comercial
 orden: 21
 portada: foto-01

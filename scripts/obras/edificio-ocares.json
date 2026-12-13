@@ -2,11 +2,8 @@
   "origen": "Edificio Ocares -Lo Prado",
   "nombre": "Edificio Ocares",
   "ciudad": "Lo Prado",
-  "ubicacion": "Por confirmar",
+  "ubicacion": "Lo Prado, Santiago",
+  "texto": "Edificio de oficinas ubicado en Neptuno 856, comuna de Lo Prado, 578 m² construidos",
   "categoria": "edificios",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 18
 }

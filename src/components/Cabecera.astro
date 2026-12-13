@@ -12,9 +12,6 @@ const redes = sitio.redes.filter((red) => red.url);
 ---
 
 <header class:list={['cabecera', { 'sobre-foto': sobreFoto }]}>
-  {/* La columna izquierda queda libre para el selector de idioma. */}
-  <span class="izquierda"></span>
-
   <a href="/" class="logo" aria-label={sitio.nombre}>
     <img src={marca.src} alt="" width={marca.width} height={marca.height} />
   </a>
@@ -29,6 +26,7 @@ const redes = sitio.redes.filter((red) => red.url);
 
   <nav id="menu" popover="auto" class="menu" aria-label="Menú principal">
     <ul class="rotulo">
+      <li><a href="/#quienes-somos">Quiénes somos</a></li>
       <li><a href="/#obras">Obras</a></li>
       <li><a href="#contacto">Contacto</a></li>
       {
@@ -55,10 +53,11 @@ const redes = sitio.redes.filter((red) => red.url);
 
 <style>
   .cabecera {
-    --alto-cabecera: 72px;
+    --alto-cabecera: 80px;
     position: relative;
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* Logo a la izquierda y menú a la derecha. */
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     height: var(--alto-cabecera);
     padding: 0 var(--margen);
@@ -77,18 +76,18 @@ const redes = sitio.redes.filter((red) => red.url);
   .logo {
     display: flex;
     align-items: center;
-    justify-content: center;
     min-width: 44px;
-    height: 44px;
+    height: 52px;
   }
 
   .logo img {
     width: auto;
-    height: 44px;
+    height: 52px;
   }
 
   .derecha {
     display: flex;
+    grid-column: 3;
     justify-content: flex-end;
   }
 
@@ -133,11 +132,12 @@ const redes = sitio.redes.filter((red) => red.url);
 
   @media (min-width: 720px) {
     .cabecera {
-      --alto-cabecera: 88px;
+      --alto-cabecera: 104px;
     }
 
+    .logo,
     .logo img {
-      height: 52px;
+      height: 64px;
     }
 
     .menu {

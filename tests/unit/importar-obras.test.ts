@@ -132,6 +132,68 @@ describe('importarObra', () => {
   });
 });
 
+describe('texto, álbum sin fotos y secuencia', () => {
+  it('escribe el texto de la obra en su index.yaml', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { texto: 'Vivienda unifamiliar, 128 m² construidos' });
+    await importarObra('casa-prueba', opciones);
+    const yaml = await readFile(join(opciones.destino, 'casa-prueba', 'index.yaml'), 'utf8');
+    expect(yaml).toContain('texto: "Vivienda unifamiliar, 128 m² construidos"\n');
+  });
+
+  it('falla si el texto está vacío', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { texto: ' ' });
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/casa-prueba.*texto/);
+  });
+
+  it('un álbum sin origen escribe solo sus datos con portadaDe y borra las fotos viejas', async () => {
+    const vieja = join(opciones.destino, 'condominio');
+    await mkdir(vieja, { recursive: true });
+    await writeFile(join(vieja, 'foto-01.webp'), await foto(100, 100));
+    await manifiesto('condominio', { origen: undefined, portadaDe: 'fotos-generales' });
+    await importarObra('condominio', opciones);
+
+    expect(await readdir(vieja)).toEqual(['index.yaml']);
+    const yaml = await readFile(join(vieja, 'index.yaml'), 'utf8');
+    expect(yaml).toContain('portadaDe: fotos-generales\n');
+    expect(yaml).not.toContain('portada:');
+  });
+
+  it('falla si no hay ni origen ni portadaDe, o si hay ambos', async () => {
+    await manifiesto('condominio', { origen: undefined });
+    await expect(importarObra('condominio', opciones)).rejects.toThrow(/condominio.*origen/);
+    await manifiesto('condominio', { portadaDe: 'fotos-generales' });
+    await expect(importarObra('condominio', opciones)).rejects.toThrow(/condominio.*se excluyen/);
+  });
+
+  it('la revisión de repetidas salta los álbumes sin fotos', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba');
+    await manifiesto('condominio', { origen: undefined, portadaDe: 'casa-prueba' });
+    await expect(revisarRepetidas(['casa-prueba', 'condominio'], opciones)).resolves.toBeUndefined();
+  });
+
+  it('secuencia ordena las fotos sin renombrar la entrega', async () => {
+    await crear('00.webp', 1200, 800);
+    await crear('01.webp', 800, 1200);
+    await crear('02.webp', 1000, 800);
+    await manifiesto('casa-prueba', { secuencia: ['02.webp', '00.webp', '01.webp'] });
+    await importarObra('casa-prueba', opciones);
+    const destino = join(opciones.destino, 'casa-prueba');
+    expect(await medidas(join(destino, 'foto-01.webp'))).toEqual([1000, 800]);
+    expect(await medidas(join(destino, 'foto-02.webp'))).toEqual([1200, 800]);
+    expect(await medidas(join(destino, 'foto-03.webp'))).toEqual([800, 1200]);
+  });
+
+  it('falla si secuencia no nombra exactamente las fotos de la carpeta', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
+    await manifiesto('casa-prueba', { secuencia: ['00.webp', '07.webp'] });
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/secuencia.*faltan 01\.webp.*no existen 07\.webp/);
+  });
+});
+
 describe('fotos repetidas', () => {
   it('un par declarado deja una sola foto: la mayor, en la posición del número menor', async () => {
     await crear('00.webp', 576, 324, 1);

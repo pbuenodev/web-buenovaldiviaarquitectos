@@ -1,12 +1,9 @@
 {
   "origen": "Local Sebastopol",
   "nombre": "Local Sebastopol",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "San Miguel",
+  "ubicacion": "San Miguel, Santiago",
+  "texto": "Local comercial ubicado en Sebastopol 596-B, comuna de San Miguel, 329 m² construidos",
   "categoria": "comercial",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 9
 }

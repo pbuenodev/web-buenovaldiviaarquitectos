@@ -2,6 +2,7 @@
 import Filtros from '../components/Filtros.astro';
 import GrillaObras from '../components/GrillaObras.astro';
 import Portada from '../components/Portada.astro';
+import QuienesSomos from '../components/QuienesSomos.astro';
 import Base from '../layouts/Base.astro';
 import { obrasDeLaGrilla } from '../lib/catalogo';
 import { obtenerLaminas, obtenerObras } from '../lib/obras';
@@ -13,6 +14,7 @@ const laminas = await obtenerLaminas();
 
 <Base imagen={laminas[0]!.foto.imagen} cabecera="sobre-foto">
   <Portada laminas={laminas} />
+  <QuienesSomos />
   <main id="obras" class="obras">
     <h2 class="solo-lectores">Obras</h2>
     <Filtros />

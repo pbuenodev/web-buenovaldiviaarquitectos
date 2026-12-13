@@ -15,7 +15,11 @@ export interface DatosObra {
   ubicacion: string;
   categoria: Categoria;
   orden: number;
+  /** Texto breve bajo el título de la ficha: tipo, dirección y superficie. */
+  texto?: string | undefined;
   portada?: string | undefined;
+  /** Slug de la obra interna que presta su portada a un álbum sin fotos propias. */
+  portadaDe?: string | undefined;
   /** Slug de la obra en cuyo álbum está esta obra (p. ej. un lote dentro de su condominio). */
   album?: string | undefined;
 }
@@ -52,28 +56,44 @@ function buscarFoto<I>(obra: { slug: string; fotos: FotoObra<I>[] }, nombre: str
 
 /**
  * Une los datos de cada obra con sus fotos, valida que estén completas y las
- * devuelve ordenadas por `orden`.
+ * devuelve ordenadas por `orden`. Una obra con álbum puede no tener fotos propias:
+ * entonces toma la portada de la obra interna que indica `portadaDe`.
  */
 export function armarCatalogo<I>(
   entradas: { slug: string; datos: DatosObra }[],
   fotosPorSlug: Map<string, FotoObra<I>[]>,
 ): Obra<I>[] {
   const vistos = new Set<string>();
-  const obras = entradas.map(({ slug, datos }) => {
+  const conFotos = entradas.map(({ slug, datos }) => {
     if (vistos.has(slug)) throw new Error(`Slug repetido en el catálogo: "${slug}".`);
     vistos.add(slug);
+    if (datos.texto !== undefined && datos.texto.trim() === '') throw new Error(`Obra "${slug}": "texto" está vacío.`);
 
     const fotos = [...(fotosPorSlug.get(slug) ?? [])].sort((a, b) =>
       a.archivo.localeCompare(b.archivo, 'es', { numeric: true }),
     );
     const primera = fotos[0];
-    if (!primera) throw new Error(`Obra "${slug}": su carpeta no contiene ninguna fotografía.`);
-
-    const fotoPortada = datos.portada ? buscarFoto({ slug, fotos }, datos.portada, 'portada') : primera;
+    if (primera && datos.portadaDe !== undefined) {
+      throw new Error(`Obra "${slug}": tiene fotos propias, así que no puede tomar la portada de otra ("portadaDe").`);
+    }
+    const fotoPortada = primera && (datos.portada ? buscarFoto({ slug, fotos }, datos.portada, 'portada') : primera);
     return { ...datos, slug, fotos, fotoPortada };
   });
 
-  validarAlbumes(obras);
+  validarAlbumes(conFotos);
+  // Los álbumes sin fotos propias toman la portada de una de sus obras internas.
+  const obras = conFotos.map((obra) => {
+    if (obra.fotoPortada) return { ...obra, fotoPortada: obra.fotoPortada };
+    const internas = conFotos.filter((o) => o.album === obra.slug);
+    if (internas.length === 0) throw new Error(`Obra "${obra.slug}": su carpeta no contiene ninguna fotografía.`);
+    const prestadora = internas.find((o) => o.slug === obra.portadaDe);
+    if (!prestadora?.fotoPortada) {
+      throw new Error(
+        `Obra "${obra.slug}": no tiene fotos propias y "portadaDe" debe nombrar una obra de su álbum (${internas.map((o) => o.slug).join(', ')}).`,
+      );
+    }
+    return { ...obra, fotoPortada: prestadora.fotoPortada };
+  });
   return obras.sort((a, b) => a.orden - b.orden || a.slug.localeCompare(b.slug));
 }
 
@@ -132,4 +152,41 @@ export function laminasPortada<I>(fotos: FotoObra<I>[], obras: Obra<I>[]): Lamin
 /** Las fotos verticales o de baja resolución se muestran angostas y centradas. */
 export function esAngosta(medidas: { width: number; height: number }, anchoMinimo = ANCHO_MINIMO_COMPLETO): boolean {
   return medidas.height > medidas.width || medidas.width < anchoMinimo;
+}
+
+/** Ancho máximo, en píxeles, que el sitio sirve de una foto de ficha (ver Foto.astro). */
+export const ANCHO_SERVIDO = 1600;
+
+export interface FilaDeFotos {
+  /** Posiciones de las fotos de la fila, en su orden. */
+  fotos: number[];
+  /** Proporción ancho/alto de cada foto de la fila. */
+  proporciones: number[];
+  /** Ancho máximo de la fila, en px, para que ninguna foto se amplíe más allá de su tamaño servido. */
+  anchoMaximo: number;
+}
+
+/**
+ * Agrupa las fotos de una ficha de a dos por fila. Las dos de una fila se muestran a la misma altura, así que cada una
+ * ocupa un ancho proporcional a su proporción; la fila no supera el ancho con el que la foto más baja llega a su tamaño
+ * servido. Una fila con una sola foto (la última, si son impares) no supera el ancho servido de esa foto.
+ */
+export function filasDeFotos(medidas: { width: number; height: number }[], hueco: number, anchoServido = ANCHO_SERVIDO): FilaDeFotos[] {
+  const filas: FilaDeFotos[] = [];
+  for (let i = 0; i < medidas.length; i += 2) {
+    const fotos = [i, i + 1].filter((j) => j < medidas.length);
+    const servidas = fotos.map((j) => {
+      const { width, height } = medidas[j]!;
+      const ancho = Math.min(width, anchoServido);
+      return { ancho, alto: (ancho * height) / width };
+    });
+    const proporciones = servidas.map((s) => s.ancho / s.alto);
+    const altoMaximo = Math.min(...servidas.map((s) => s.alto));
+    const anchoMaximo =
+      fotos.length === 1
+        ? servidas[0]!.ancho
+        : Math.floor(altoMaximo * proporciones.reduce((a, b) => a + b, 0) + hueco);
+    filas.push({ fotos, proporciones, anchoMaximo });
+  }
+  return filas;
 }

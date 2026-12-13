@@ -1,6 +1,7 @@
 nombre: "Casa Punta del Lacho"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "El Tabo"
+ubicacion: "El Tabo, Región de Valparaíso"
+texto: "Vivienda unifamiliar ubicada en Los Corsarios 462, comuna de El Tabo, 128 m² construidos"
 categoria: casas
 orden: 16
 portada: foto-01

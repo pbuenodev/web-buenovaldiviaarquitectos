@@ -1,6 +1,7 @@
 nombre: "Colegio Charles School"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Cerro Navia"
+ubicacion: "Cerro Navia, Santiago"
+texto: "Colegio de enseñanza básica ubicado en Cardenal Raúl Silva Henríquez 1201, comuna de Cerro Navia, 1.361 m² construidos"
 categoria: colegios
 orden: 14
 portada: foto-01

@@ -1,12 +1,12 @@
 {
   "origen": "Edificio Central Trafico Alameda",
   "nombre": "Edificio Central Tráfico Alameda",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Santiago",
+  "ubicacion": "Exposición 295, Santiago",
+  "texto": "Edificio de 1.110 m², ubicado en Exposición 295, de los Ferrocarriles del Estado",
   "categoria": "edificios",
   "pendientes": [
-    "ciudad",
-    "ubicacion"
+    "ciudad"
   ],
   "orden": 6
 }

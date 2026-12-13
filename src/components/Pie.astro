@@ -3,38 +3,74 @@ import marca from '../assets/logo/logo-marca-claro.svg';
 import LogoFacebook from '../assets/redes/facebook.svg';
 import LogoInstagram from '../assets/redes/instagram.svg';
 import { sitio } from '../config/site';
+import { urlMapaIntegrado } from '../lib/mapa';
 import BotonWhatsApp from './BotonWhatsApp.astro';
+import NombreOficina from './NombreOficina.astro';
 
 const logos: Record<string, typeof LogoInstagram> = { Instagram: LogoInstagram, Facebook: LogoFacebook };
 const redes = sitio.redes.filter((red) => red.url).map((red) => ({ ...red, Logo: logos[red.nombre] }));
+const mapa = urlMapaIntegrado(sitio.mapa.consulta);
+const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
 ---
 
-<footer id="contacto" class="pie">
+<footer id="contacto" class="pie" aria-labelledby="titulo-contacto">
   <div class="interior">
+    {/* Cada columna tiene su rótulo visible; el título de la sección queda para lectores de pantalla y el menú. */}
+    <h2 id="titulo-contacto" class="solo-lectores">Contacto</h2>
+
+    {/* Arriba y centrado, el mismo bloque del nombre que el centro de la portada. */}
     <div class="encabezado">
-      <h2 class="rotulo etiqueta">Contacto</h2>
-      <p class="titular nombre">Bueno Valdivia<br />Arquitectos</p>
+      <NombreOficina />
     </div>
 
-    <div class="vias">
-      <div class="whatsapp">
+    {/* Dos columnas iguales, centradas bajo el nombre: Oficina y Contacto. La línea que las separa cae en el eje. */}
+    <div class="columnas">
+      <section class="columna oficina" aria-labelledby="pie-oficina">
+        <h3 id="pie-oficina" class="rotulo titulo">Oficina</h3>
+        <div class="contenido">
+        <address class="datos">
+          <span class="direccion">{sitio.direccion}</span>
+        </address>
+
+        {/* Google Maps se pide solo al acercarse al pie: el script pone `src` cuando el mapa está a ~400 px de verse
+            (la carga diferida nativa de los iframes se adelanta varias pantallas). Sin scripts, la copia de <noscript>. */}
+        <figure class="mapa" data-mapa>
+          <iframe data-src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+          ></iframe>
+          <noscript>
+            <iframe src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+            ></iframe>
+          </noscript>
+        </figure>
+        </div>
+      </section>
+
+      <section class="columna contacto" aria-labelledby="pie-contacto">
+        <h3 id="pie-contacto" class="rotulo titulo">Contacto</h3>
+        {/* Centrado en vertical frente al contenido de «Oficina»: el espacio libre se reparte arriba y abajo. */}
+        <div class="contenido">
+        <address class="datos">
+          <a href={`mailto:${sitio.correo}`} class="correo">{sitio.correo}</a>
+          <span class="numero">{sitio.whatsapp.numero}</span>
+        </address>
         <BotonWhatsApp mensaje={sitio.whatsapp.mensajeGeneral} variante="claro">Escribir por WhatsApp</BotonWhatsApp>
-        <span class="numero">{sitio.whatsapp.numero}</span>
-      </div>
-      {
-        redes.length > 0 && (
-          <ul class="rotulo redes">
-            {redes.map(({ nombre, url, Logo }) => (
-              <li>
-                <a href={url} target="_blank" rel="noopener">
-                  {Logo && <Logo aria-hidden="true" focusable="false" />}
-                  {nombre}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+        {/* Las redes son una vía más de contacto: en fila, bajo el botón, sin rótulo propio. */}
+        {
+          redes.length > 0 && (
+            <ul class="rotulo redes">
+              {redes.map(({ nombre, url, Logo }) => (
+                <li>
+                  <a href={url} target="_blank" rel="noopener">
+                    {Logo && <Logo aria-hidden="true" focusable="false" />}
+                    {nombre}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        </div>
+      </section>
     </div>
 
     <div class="cierre">
@@ -43,6 +79,22 @@ const redes = sitio.redes.filter((red) => red.url).map((red) => ({ ...red, Logo:
     </div>
   </div>
 </footer>
+
+<script>
+  // Activa el mapa al acercarse a él, no antes: así Google no recibe nada de quien no llega al pie.
+  document.querySelectorAll<HTMLIFrameElement>('[data-mapa] iframe[data-src]').forEach((mapa) => {
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (!entradas.some((e) => e.isIntersecting)) return;
+        mapa.src = mapa.dataset.src!;
+        delete mapa.dataset.src;
+        observador.disconnect();
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observador.observe(mapa);
+  });
+</script>
 
 <style>
   .pie {
@@ -62,45 +114,94 @@ const redes = sitio.redes.filter((red) => red.url).map((red) => ({ ...red, Logo:
 
   .encabezado {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
+    justify-content: center;
   }
 
-  .etiqueta {
+  /* Teléfono: las dos columnas una bajo otra, cada una con una línea fina arriba. */
+  .columnas {
+    display: grid;
+    width: 100%;
+    max-width: var(--ancho-fotos);
+    margin: 0 auto;
+  }
+
+  .columna {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px 0;
+    border-top: 1px solid rgb(238 240 243 / 0.16);
+    text-align: center;
+  }
+
+  /* Lo que va bajo el rótulo. Las columnas se estiran al alto de la fila, así que el contenido de la más baja
+     queda centrado en vertical frente al de la más alta, con el rótulo de ambas a la misma altura. */
+  .contenido {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .titulo {
     margin: 0;
     font-size: inherit;
     font-weight: inherit;
     color: var(--gris-claro);
   }
 
-  .nombre {
-    font-size: var(--titulo-xl);
-  }
-
-  .vias {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    flex-wrap: wrap;
-    gap: 40px;
-  }
-
-  .whatsapp {
+  .datos {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 14px;
-  }
-
-  .numero {
+    align-items: center;
+    gap: 4px;
     color: var(--gris-claro);
+    font-style: normal;
+    font-size: 15px;
     letter-spacing: 0.04em;
+    line-height: 1.5;
   }
 
+  .correo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  /* El mapa ocupa el ancho de su columna, sin pasar de 380 px, en 4:3. Su propio botón «Abrir en Maps» basta. */
+  .mapa {
+    width: 100%;
+    max-width: 380px;
+    margin: 0;
+  }
+
+  /* Sin scripts, el iframe sin dirección quedaría vacío: se oculta y se ve la copia de <noscript>. */
+  :global(html:not(.con-scripts)) .mapa iframe[data-src] {
+    display: none;
+  }
+
+  .mapa :global(iframe) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 1px solid rgb(238 240 243 / 0.24);
+    background: rgb(238 240 243 / 0.06);
+  }
+
+  /* Redes en fila, centradas bajo el botón de WhatsApp. */
   .redes {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 32px;
-    margin: 0;
+    margin: 8px 0 0;
     padding: 0;
     list-style: none;
   }
@@ -141,12 +242,38 @@ const redes = sitio.redes.filter((red) => red.url).map((red) => ({ ...red, Logo:
     }
 
     .interior {
-      gap: 64px;
-      padding-block: 96px 40px;
+      gap: 40px;
+      padding-block: 64px 40px;
+    }
+
+    /* Una fila de dos columnas iguales bajo una línea fina, separadas por una línea vertical de alto completo. */
+    .columnas {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid rgb(238 240 243 / 0.16);
+    }
+
+    .columna {
+      padding: 40px 32px 0;
+      border-top: 0;
+    }
+
+    .columna + .columna {
+      border-left: 1px solid rgb(238 240 243 / 0.16);
     }
 
     .cierre img {
       height: 48px;
+    }
+  }
+
+  /* Escritorios muy estrechos: columnas de ~310 px; menos relleno para que el botón quepa en una línea. */
+  @media (min-width: 720px) and (max-width: 899px) {
+    .columna {
+      padding-inline: 16px;
+    }
+
+    .contacto :global(.boton) {
+      padding-inline: 20px;
     }
   }
 </style>

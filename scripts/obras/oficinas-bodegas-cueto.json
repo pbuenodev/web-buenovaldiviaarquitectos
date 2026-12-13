@@ -1,12 +1,12 @@
 {
   "origen": "Oficinas y Bodegas Cueto",
   "nombre": "Oficinas y Bodegas Cueto",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Santiago",
+  "ubicacion": "Cueto 758, Santiago",
+  "texto": "Ubicadas en Cueto 758, 767 m² construidos",
   "categoria": "comercial",
   "pendientes": [
-    "ciudad",
-    "ubicacion"
+    "ciudad"
   ],
   "orden": 11
 }

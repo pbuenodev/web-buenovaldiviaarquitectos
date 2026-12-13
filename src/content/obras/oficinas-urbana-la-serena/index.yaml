@@ -1,6 +1,7 @@
 nombre: "Oficinas Urbana en La Serena"
-ciudad: "La Serena" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "La Serena"
+ubicacion: "La Serena, Región de Coquimbo"
+texto: "Oficinas ubicadas en Las Rojas Poniente 1645, comuna de La Serena, Cuarta Región"
 categoria: comercial
 orden: 22
 portada: foto-01

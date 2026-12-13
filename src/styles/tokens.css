@@ -8,12 +8,12 @@
   --gris-foto: #d5dae2; /* texto sobre fotografía */
   --relleno-foto: #e6e4df; /* fondo mientras carga una foto */
 
-  --fuente: 'Archivo Variable', Helvetica, Arial, sans-serif;
+  --fuente: 'Jost Variable', Futura, 'Century Gothic', sans-serif;
   --texto: 13px;
   --espaciado-rotulo: 0.16em;
-  --titulo-xl: clamp(52px, 9vw, 128px);
-  --titulo-l: clamp(40px, 6vw, 88px);
-  --titulo-m: clamp(32px, 4.5vw, 64px);
+  --titulo-xl: clamp(40px, 7.5vw, 112px);
+  --titulo-portada: clamp(30px, 4.4vw, 64px);
+  --titulo-m: clamp(26px, 4vw, 56px);
 
   --ancho-pagina: 1440px;
   --ancho-fotos: 1160px;

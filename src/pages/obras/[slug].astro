@@ -6,7 +6,7 @@ import ObrasDelAlbum from '../../components/ObrasDelAlbum.astro';
 import SiguienteObra from '../../components/SiguienteObra.astro';
 import { sitio } from '../../config/site';
 import Base from '../../layouts/Base.astro';
-import { esAngosta, obrasDeLaGrilla, obrasDelAlbum, obraSiguiente } from '../../lib/catalogo';
+import { esAngosta, filasDeFotos, obrasDeLaGrilla, obrasDelAlbum, obraSiguiente } from '../../lib/catalogo';
 import { obtenerObras, type ObraDelSitio } from '../../lib/obras';
 
 export const getStaticPaths = (async () => {
@@ -33,11 +33,16 @@ interface Props {
 }
 
 const { obra, album, internas, siguiente } = Astro.props;
+// Bajo el título: el texto de la obra o, si no tiene, su ubicación.
+const bajada = obra.texto ?? obra.ubicacion;
+/** Separación horizontal entre las dos fotos de una fila, sobre 1080 px. */
+const HUECO = 48;
+const filas = filasDeFotos(obra.fotos.map((foto) => foto.imagen), HUECO);
 ---
 
 <Base
   titulo={obra.nombre}
-  descripcion={`${obra.nombre}, ${obra.ubicacion}. Obra de ${sitio.nombre}.`}
+  descripcion={`${obra.nombre}. ${bajada}. Obra de ${sitio.nombre}.`}
   imagen={obra.fotoPortada.imagen}
 >
   <main class="ficha">
@@ -51,30 +56,40 @@ const { obra, album, internas, siguiente } = Astro.props;
 
     <header class="encabezado">
       <h1 class="titular">{obra.nombre}</h1>
-      <p class="rotulo ubicacion">{obra.ubicacion}</p>
+      <p class="bajada">{bajada}</p>
     </header>
 
-    <div class="fotos">
-      {
-        obra.fotos.map((foto) => {
-          const angosta = esAngosta(foto.imagen);
-          return (
-            <Foto
-              src={foto.imagen}
-              alt={obra.nombre}
-              sizes={
-                angosta
-                  ? '(min-width: 1081px) 556px, (min-width: 720px) 680px, 78vw'
-                  : '(min-width: 1256px) 556px, (min-width: 1081px) calc(50vw - 72px), 100vw'
-              }
-              class={angosta ? 'angosta' : undefined}
-            />
-          );
-        })
-      }
-    </div>
-
-    {internas.length > 0 && <ObrasDelAlbum obras={internas} />}
+    {
+      internas.length > 0 ? (
+        <ObrasDelAlbum obras={internas} nombre={obra.nombre} />
+      ) : (
+        <div class="fotos">
+          {filas.map(({ fotos, proporciones, anchoMaximo }) => {
+            const total = proporciones.reduce((a, b) => a + b, 0);
+            return (
+              // Sobre 1080 px las dos fotos de la fila comparten altura; por debajo la fila no existe (display: contents).
+              <div class:list={['fila', { sola: fotos.length === 1 }]} style={`--ancho-fila: ${anchoMaximo}px`}>
+                {fotos.map((i, k) => {
+                  const foto = obra.fotos[i]!;
+                  const angosta = esAngosta(foto.imagen);
+                  // Fracción del ancho de la fila (máx. 1160 px) que ocupa esta foto en escritorio.
+                  const ancho = Math.round(Math.min(anchoMaximo, 1160) * (fotos.length === 1 ? 1 : proporciones[k]! / total));
+                  return (
+                    <Foto
+                      src={foto.imagen}
+                      alt={obra.nombre}
+                      sizes={`(min-width: 1081px) ${ancho}px, ${angosta ? '(min-width: 720px) 680px, 78vw' : '100vw'}`}
+                      class={angosta ? 'angosta' : undefined}
+                      style={`--proporcion: ${proporciones[k]!.toFixed(4)}`}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      )
+    }
 
     <div class="cierre">
       <SiguienteObra obra={siguiente} />
@@ -112,9 +127,14 @@ const { obra, album, internas, siguiente } = Astro.props;
     text-wrap: balance;
   }
 
-  .ubicacion {
+  /* Texto corrido, sin mayúsculas forzadas. */
+  .bajada {
+    max-width: 60ch;
     margin: 0;
     color: var(--gris);
+    font-size: 15px;
+    line-height: 1.5;
+    text-wrap: balance;
   }
 
   .fotos {
@@ -124,6 +144,11 @@ const { obra, album, internas, siguiente } = Astro.props;
     gap: 40px;
     max-width: var(--ancho-fotos);
     margin: 0 auto;
+  }
+
+  /* En una columna la fila no existe: las fotos se apilan como hijas directas de .fotos. */
+  .fila {
+    display: contents;
   }
 
   .fotos :global(picture) {
@@ -170,38 +195,41 @@ const { obra, album, internas, siguiente } = Astro.props;
       width: min(100%, 680px);
     }
 
+    .bajada {
+      font-size: 17px;
+    }
+
     .cierre {
       margin-top: 140px;
     }
   }
 
-  /* Más de 1080 px: dos columnas, en el orden del catálogo. Las media queries no admiten variables. */
+  /* Más de 1080 px: de a dos por fila, en el orden del catálogo, ambas a la misma altura: cada foto crece en
+     proporción a su formato. La fila no pasa del ancho con que la foto más baja llega a su tamaño servido
+     (--ancho-fila), así nada se amplía. Las media queries no admiten variables. */
   @media (min-width: 1081px) {
     .fotos {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 64px 48px;
-      align-items: start;
+      gap: 64px;
+    }
+
+    .fila {
+      display: flex;
+      gap: 48px;
+      width: 100%;
+      max-width: var(--ancho-fila);
+      margin-inline: auto;
+    }
+
+    /* Cantidad impar: la última queda sola, centrada y como máximo de media fila. */
+    .fila.sola {
+      max-width: min(var(--ancho-fila), calc(50% - 24px));
     }
 
     .fotos :global(picture),
     .fotos :global(picture.angosta) {
-      width: 100%;
-    }
-
-    /* Sin ampliar más allá del ancho de origen. */
-    .fotos :global(img) {
-      display: block;
+      flex: var(--proporcion) 1 0;
       width: auto;
-      max-width: 100%;
-      margin-inline: auto;
-    }
-
-    /* Cantidad impar: la última queda sola, centrada y con el ancho de una columna. */
-    .fotos :global(picture:last-child:nth-child(odd)) {
-      grid-column: 1 / -1;
-      justify-self: center;
-      width: calc(50% - 24px);
+      min-width: 0;
     }
   }
 </style>

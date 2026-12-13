@@ -1,6 +1,6 @@
 # Web Bueno Valdivia Arquitectos
 
-Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos que cambian solas cada 5 segundos, bajo una cabecera con menú) y la grilla de obras, una ficha por obra y el contacto por WhatsApp en el pie.
+Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos completas, sin recorte, que cambian solas cada 5 segundos, bajo una cabecera con menú), la presentación «Quiénes somos» y la grilla de obras, una ficha por obra y el contacto por WhatsApp en el pie.
 
 ## Requisitos
 
@@ -66,9 +66,10 @@ No hace falta tocar código: se añade una carpeta y el sitio hace el resto.
    orden: 2 # posición en la grilla y en "Siguiente obra"
    portada: foto-02 # opcional; por defecto, la primera foto
    album: bosque-golf-el-condominio # opcional; la obra va dentro del álbum de esa obra (ver abajo)
+   texto: Vivienda unifamiliar, 128 m² construidos # opcional; se ve bajo el título de la ficha
    ```
 
-   Una obra con `album` no aparece en la grilla del inicio: se ve en el bloque «Lotes» de la ficha de la obra madre, ordenada por su `orden` entre sus hermanas, y su «Siguiente obra» recorre solo las obras de ese álbum. Los álbumes tienen un solo nivel.
+   Una obra con `album` no aparece en la grilla del inicio: se ve como tarjeta en la ficha de la obra madre, ordenada por su `orden` entre sus hermanas, y su «Siguiente obra» recorre solo las obras de ese álbum. Los álbumes tienen un solo nivel. La ficha de una obra con álbum no apila fotos: muestra solo las tarjetas de sus obras internas. Si no tiene fotos propias, su `index.yaml` lleva `portadaDe: <slug>` con la obra interna que le presta la portada.
 
 4. Ejecutar `pnpm build`. Si falta un dato, la categoría no existe, la carpeta no tiene fotos o `portada` nombra un archivo que no está, el build falla y dice qué obra y qué dato corregir.
 
@@ -91,7 +92,7 @@ El cliente entrega una carpeta, `~/Descargas/webPabloBueno-fotografiasCierre` (f
 
 Lo que no viene de la carpeta está en el repositorio:
 
-- `scripts/obras/<slug>.json`, uno por obra. El nombre del archivo es el slug (la dirección `/obras/<slug>/`). Campos: `origen` (la carpeta de la obra en la entrega, p. ej. `"Bosque Golf - Marbella/Lote 3"`), `nombre`, `ciudad`, `ubicacion`, `categoria`, `orden` (posición en la grilla, o entre los lotes de un álbum), `pendientes` (los datos aún por confirmar salen marcados con `# PREGUNTA ABIERTA` en el `index.yaml`), `album: "<slug>"` si va dentro del álbum de otra obra, y `repetidas` (ver abajo).
+- `scripts/obras/<slug>.json`, uno por obra. El nombre del archivo es el slug (la dirección `/obras/<slug>/`). Campos: `origen` (la carpeta de la obra en la entrega, p. ej. `"Bosque Golf - Marbella/Lote 3"`), `nombre`, `ciudad`, `ubicacion`, `categoria`, `orden` (posición en la grilla, o entre los lotes de un álbum), `pendientes` (los datos aún por confirmar salen marcados con `# PREGUNTA ABIERTA` en el `index.yaml`), `album: "<slug>"` si va dentro del álbum de otra obra, `repetidas` (ver abajo) y, opcionales: `texto` (una o dos frases bajo el título de la ficha: tipo, dirección y superficie; sin él se muestra la ubicación), `secuencia` (los archivos de la carpeta en otro orden que el numérico, p. ej. `["00.webp", "08.webp", "01.webp"]`; debe nombrar todas las fotos de la carpeta, sin renombrar nada en la entrega) y `portadaDe: "<slug>"` en lugar de `origen` para un álbum sin fotos propias, que toma la portada de esa obra interna (así funciona «Bosque Golf, El Condominio», cuyas fotos están en «Fotos generales del condominio»).
 - `scripts/portada.json`: `origen` (la carpeta del hero) y `fotos`, que dice de qué obra es cada foto (`"03.webp": "casa-san-cristobal"`). La obra da el texto alternativo de la lámina. Una obra puede tener varias fotos en el hero.
 
 ```sh
@@ -103,7 +104,7 @@ pnpm importar --entrega /ruta/a/la/entrega # si la entrega está en otro lugar
 
 El script renombra las fotos a `foto-01`, `foto-02`… (en el orden del cliente, sin huecos), las reduce a 2000 px de lado mayor (sin ampliar) y reescribe la carpeta de la obra. Las del hero las guarda en `src/assets/portada/NN-<slug>.webp`, hasta 2880 px. Falla, nombrando el archivo, si una foto no sigue el patrón `NN.webp`, si un número se repite, si una foto del hero no tiene obra o si nombra una obra que no existe. Para cambiar el orden de las fotos, el cliente renombra en su carpeta y se vuelve a importar. Los originales y los `.DS_Store` no se guardan en el repositorio.
 
-**Fotos repetidas.** Antes de importar, el script compara todas las fotos de obra de la entrega por su contenido (una huella perceptual), aunque tengan otro nombre o tamaño, y falla listando cada par repetido. Si las dos fotos son de la misma obra, se declara el par en su manifiesto, `"repetidas": [["00.webp", "07.webp"]]`, y queda una sola: la de mayor resolución, en la posición del número menor. Una repetida entre obras distintas no se puede declarar: se corrige en la entrega. En el cierre se declararon tres: Foresta de Zapallar (`00`/`07` y `03`/`04`) y Casa Ries (`00`/`01`).
+**Fotos repetidas.** Antes de importar, el script compara todas las fotos de obra de la entrega por su contenido (una huella perceptual), aunque tengan otro nombre o tamaño, y falla listando cada par repetido. Si las dos fotos son de la misma obra, se declara el par en su manifiesto, `"repetidas": [["00.webp", "07.webp"]]`, y queda una sola: la de mayor resolución, en la posición del número menor. Una repetida entre obras distintas no se puede declarar: se corrige en la entrega. En el cierre se declararon tres: Foresta de Zapallar (`00`/`07` y `03`/`04`) y Casa en Marbella (`00`/`01`).
 
 ## Reescalar fotos
 
@@ -149,15 +150,18 @@ Ver `.env.example`.
 
 Antes de publicar para el cliente hay que cambiar:
 
-- [x] Fotografías y portadas: ya son la entrega final del cliente (26 obras, 272 fotos, 6 láminas en el hero)
-- [ ] Ciudad y ubicación de las obras: valen `Por confirmar` (salvo Zapallar, Santo Domingo, Los Muermos, Lo Prado, Pudahuel y La Serena, tomadas del nombre y aún sin confirmar). Están marcadas con `# PREGUNTA ABIERTA` en cada `index.yaml`; editarlas en `scripts/obras/<slug>.json` y reimportar
+- [x] Fotografías y portadas: entrega final del cliente (27 obras, 271 fotos, 6 láminas en el hero)
+- [ ] Fotos mejoradas del drive para Bosque Golf lotes 1 y 2 y Edificio Central Tráfico Alameda (la del poste): copiarlas a la entrega con el mismo número y reimportar esas obras
+- [x] Ciudad, ubicación y texto de las obras: tomados del documento del cliente (diciembre de 2026)
+- [ ] Confirmar la comuna del Edificio Central Tráfico Alameda (Exposición 295) y de Oficinas y Bodegas Cueto (Cueto 758): se asumió Santiago, marcada con `# PREGUNTA ABIERTA`
 - [ ] Confirmar el orden de la grilla: las 10 obras anteriores conservan su posición y las 11 nuevas van al final, agrupadas por categoría (`orden` en cada manifiesto)
-- [ ] Confirmar la escritura de «Colegio Jean Jeaques» (¿Jean Jacques?) y «Edificio Ocares»
-- [ ] Pedir mejores originales de Casa Ries en Marbella (453–604 px) y Oficinas Urbana en La Serena (640–960 px): se ven angostas en la ficha
+- [ ] Confirmar la escritura de «Edificio Ocares» («Colegio Jean Jacques» ya corregido según el cliente)
+- [ ] Pedir mejores originales de Casa en Marbella (453–604 px) y Oficinas Urbana en La Serena (640–960 px): se ven angostas en la ficha
 - [ ] Confirmar los rótulos de categoría "Edificios" y "Comercial" (diálisis, laboratorio y oficinas van en Comercial)
-- [ ] Número de WhatsApp `+56 9 0000 0000` en `src/config/site.ts`
+- [ ] Confirmar que el teléfono de la oficina `+56 9 9979 4109` (en `src/config/site.ts`) es también su WhatsApp
 - [ ] Direcciones de Instagram y Facebook en `src/config/site.ts`
 - [ ] `SITE_URL` con el dominio definitivo
+- [ ] Decidir si hace falta un aviso de cookies: el mapa de Google Maps del pie (`src/lib/mapa.ts`) carga recursos de Google al llegar al pie
 
 ## Despliegue
 

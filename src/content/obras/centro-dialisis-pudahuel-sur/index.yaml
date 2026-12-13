@@ -1,6 +1,7 @@
 nombre: "Centro de Diálisis Pudahuel Sur"
-ciudad: "Pudahuel" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Pudahuel"
+ubicacion: "Pudahuel, Santiago"
+texto: "Ubicado en San Ignacio 297, comuna de Pudahuel, 321 m² construidos"
 categoria: comercial
 orden: 20
 portada: foto-01

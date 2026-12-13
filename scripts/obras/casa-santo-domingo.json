@@ -2,11 +2,8 @@
   "origen": "Casa en Santo Domingo",
   "nombre": "Casa en Santo Domingo",
   "ciudad": "Santo Domingo",
-  "ubicacion": "Por confirmar",
+  "ubicacion": "Las Rocas de Santo Domingo, Región de Valparaíso",
+  "texto": "Vivienda unifamiliar ubicada en Las Rocas de Santo Domingo, 389 m² construidos",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 8
 }

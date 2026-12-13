@@ -1,12 +1,9 @@
 {
   "origen": "Casa en El San Cristobal",
   "nombre": "Casa en El San Cristóbal",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Recoleta",
+  "ubicacion": "Recoleta, Santiago",
+  "texto": "Vivienda unifamiliar ubicada en Santos Dumont 47, comuna de Recoleta, a las faldas del cerro San Cristóbal, 84 m² construidos",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 10
 }

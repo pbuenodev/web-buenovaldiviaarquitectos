@@ -4,7 +4,8 @@
 //        [--portada <manifiesto>] [--destino-portada <carpeta>] [slug ... | portada]
 // Cada obra tiene un manifiesto scripts/obras/<slug>.json que dice de qué carpeta de la entrega salen sus fotos
 // (`origen`) y su posición (`orden`). Dentro de la carpeta, las fotos se llaman 00.webp, 01.webp…: el número
-// fija el orden en la ficha y la primera es la portada. scripts/portada.json dice qué fotos forman el hero y
+// fija el orden en la ficha (salvo que el manifiesto dé otra `secuencia`) y la primera es la portada. Un álbum sin
+// fotos propias no lleva `origen` y toma la portada de una obra interna (`portadaDe`). scripts/portada.json dice qué fotos forman el hero y
 // de qué obra es cada una. Antes de importar se buscan fotos repetidas en toda la entrega. Sin argumentos,
 // importa todas las obras y el hero.
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -43,10 +44,17 @@ const existe = (ruta) => stat(ruta).then(() => true, () => false);
 
 async function leerManifiesto(slug, manifiestos) {
   const m = JSON.parse(await readFile(join(manifiestos, `${slug}.json`), 'utf8'));
-  for (const campo of ['origen', 'nombre', 'ciudad', 'ubicacion', 'categoria', 'orden']) {
+  for (const campo of ['nombre', 'ciudad', 'ubicacion', 'categoria', 'orden']) {
     if (m[campo] === undefined) throw new Error(`${slug}: falta "${campo}" en el manifiesto`);
   }
+  if (m.origen === undefined && m.portadaDe === undefined) {
+    throw new Error(`${slug}: falta "origen" en el manifiesto (o "portadaDe", si es un álbum sin fotos propias)`);
+  }
+  if (m.origen !== undefined && m.portadaDe !== undefined) {
+    throw new Error(`${slug}: "origen" y "portadaDe" se excluyen: un álbum con fotos propias usa su primera foto`);
+  }
   if (!Number.isInteger(m.orden)) throw new Error(`${slug}: "orden" debe ser un entero`);
+  if (m.texto !== undefined && (typeof m.texto !== 'string' || !m.texto.trim())) throw new Error(`${slug}: "texto" está vacío`);
   return m;
 }
 
@@ -96,6 +104,7 @@ export async function revisarRepetidas(slugs, { entrega, manifiestos }) {
   const fotos = [];
   for (const slug of slugs) {
     const m = await leerManifiesto(slug, manifiestos);
+    if (m.origen === undefined) continue;
     for (const f of await listarFotos(join(entrega, m.origen), slug)) {
       fotos.push({ slug, nombre: f.nombre, ruta: join(m.origen, f.nombre), huella: await huella(f.ruta), declaradas: m.repetidas ?? [] });
     }
@@ -136,6 +145,27 @@ async function quitarRepetidas(slug, fotos, repetidas = []) {
   return fotos;
 }
 
+/**
+ * Ordena las fotos según `secuencia` (nombres de archivo de la entrega), que debe nombrar exactamente las fotos de la
+ * carpeta. Sin `secuencia` quedan en orden numérico.
+ */
+function aplicarSecuencia(slug, carpeta, fotos, secuencia) {
+  if (secuencia === undefined) return fotos;
+  const nombres = carpeta.map((f) => f.nombre);
+  const faltan = nombres.filter((n) => !secuencia.includes(n));
+  const sobran = secuencia.filter((n) => !nombres.includes(n));
+  const repetidos = secuencia.filter((n, i) => secuencia.indexOf(n) !== i);
+  if (faltan.length || sobran.length || repetidos.length) {
+    const partes = [
+      faltan.length && `faltan ${faltan.join(', ')}`,
+      sobran.length && `no existen ${sobran.join(', ')}`,
+      repetidos.length && `se repiten ${repetidos.join(', ')}`,
+    ].filter(Boolean);
+    throw new Error(`${slug}: "secuencia" debe nombrar exactamente las fotos de la carpeta (${partes.join('; ')})`);
+  }
+  return [...fotos].sort((a, b) => secuencia.indexOf(a.nombre) - secuencia.indexOf(b.nombre));
+}
+
 // Una versión ampliada con el mismo nombre en reescaladas/<origen>/ sustituye a la de la entrega.
 async function fuente(entrega, origen, foto) {
   const reescalada = join(entrega, 'reescaladas', origen, foto.nombre);
@@ -155,20 +185,31 @@ function yamlObra(m, portada) {
     `nombre: ${JSON.stringify(m.nombre)}`,
     `ciudad: ${JSON.stringify(m.ciudad)}${pendiente('ciudad')}`,
     `ubicacion: ${JSON.stringify(m.ubicacion)}${pendiente('ubicacion')}`,
-    `categoria: ${m.categoria}`,
-    `orden: ${m.orden}`,
-    `portada: ${portada}`,
   ];
+  if (m.texto) lineas.push(`texto: ${JSON.stringify(m.texto)}`);
+  lineas.push(`categoria: ${m.categoria}`, `orden: ${m.orden}`);
+  if (portada) lineas.push(`portada: ${portada}`);
+  if (m.portadaDe) lineas.push(`portadaDe: ${m.portadaDe}`);
   if (m.album) lineas.push(`album: ${m.album}`);
   return lineas.join('\n') + '\n';
 }
 
 export async function importarObra(slug, { entrega, destino, manifiestos }) {
   const m = await leerManifiesto(slug, manifiestos);
-  const fotos = await quitarRepetidas(slug, await listarFotos(join(entrega, m.origen), slug), m.repetidas);
+  const carpeta = join(destino, slug);
+
+  // Álbum sin fotos propias: solo sus datos; las fotos viejas de la carpeta se borran.
+  if (m.origen === undefined) {
+    await rm(carpeta, { recursive: true, force: true });
+    await mkdir(carpeta, { recursive: true });
+    await writeFile(join(carpeta, 'index.yaml'), yamlObra(m));
+    return { slug, fotos: 0 };
+  }
+
+  const enCarpeta = await listarFotos(join(entrega, m.origen), slug);
+  const fotos = aplicarSecuencia(slug, enCarpeta, await quitarRepetidas(slug, [...enCarpeta], m.repetidas), m.secuencia);
   if (!fotos.length) throw new Error(`${slug}: la carpeta ${m.origen} no tiene fotos`);
 
-  const carpeta = join(destino, slug);
   await rm(carpeta, { recursive: true, force: true });
   await mkdir(carpeta, { recursive: true });
 

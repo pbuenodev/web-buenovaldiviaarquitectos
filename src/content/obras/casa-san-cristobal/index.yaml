@@ -1,6 +1,7 @@
 nombre: "Casa en El San Cristóbal"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Recoleta"
+ubicacion: "Recoleta, Santiago"
+texto: "Vivienda unifamiliar ubicada en Santos Dumont 47, comuna de Recoleta, a las faldas del cerro San Cristóbal, 84 m² construidos"
 categoria: casas
 orden: 10
 portada: foto-01

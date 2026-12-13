@@ -16,7 +16,11 @@ const obras = defineCollection({
     ubicacion: z.string().min(1),
     categoria: z.enum(['casas', 'edificios', 'comercial', 'colegios']),
     orden: z.number().int(),
+    // Texto breve bajo el título de la ficha (tipo, dirección y superficie). Sin él se muestra la ubicación.
+    texto: z.string().trim().min(1).optional(),
     portada: z.string().min(1).optional(),
+    // Un álbum sin fotos propias (el condominio) toma la portada de esta obra interna.
+    portadaDe: z.string().min(1).optional(),
     // Slug de la obra en cuyo álbum va esta (un lote dentro de su condominio).
     album: z.string().min(1).optional(),
   }),

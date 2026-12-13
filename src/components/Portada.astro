@@ -1,7 +1,7 @@
 ---
-import { sitio } from '../config/site';
 import type { LaminaDelSitio } from '../lib/obras';
 import Foto from './Foto.astro';
+import NombreOficina from './NombreOficina.astro';
 
 interface Props {
   laminas: LaminaDelSitio[];
@@ -10,7 +10,7 @@ interface Props {
 }
 
 const { laminas, segundos = 5 } = Astro.props;
-/** Milisegundos del fundido entre fotografías; el script lo usa para saber cuándo termina. */
+/** Milisegundos del fundido entre fotografías. */
 const fundido = 1800;
 ---
 
@@ -19,24 +19,20 @@ const fundido = 1800;
   aria-label="Portada"
   data-portada
   data-segundos={segundos}
-  data-fundido={fundido}
   style={`--fundido: ${fundido}ms`}
 >
   {
     laminas.map(({ obra, foto }, i) => (
       <div class="lamina" data-lamina data-activa={i === 0 ? '' : undefined} aria-hidden={i === 0 ? 'false' : 'true'}>
         {/* Solo la primera foto se pide al abrir; el script activa las demás antes de su turno. */}
-        <Foto src={foto.imagen} alt={obra.nombre} sizes="(max-aspect-ratio: 4/3) 150vh, 100vw" prioritaria={i === 0} anchoMaximo={2560} aplazada={i > 0} />
+        <Foto src={foto.imagen} alt={obra.nombre} sizes="(max-aspect-ratio: 4/3) 100vw, 133vh" prioritaria={i === 0} anchoMaximo={2560} aplazada={i > 0} />
       </div>
     ))
   }
   <div class="velo"></div>
 
   <div class="marca">
-    <h1 class="titular nombre">Bueno Valdivia<br /><span class="sub">Arquitectos</span></h1>
-    <ul class="rotulo integrantes">
-      {sitio.integrantes.map((integrante) => <li>{integrante}</li>)}
-    </ul>
+    <NombreOficina titulo sobreFoto />
   </div>
 
   <a href="#obras" class="bajar" aria-label="Ver las obras">
@@ -79,28 +75,9 @@ const fundido = 1800;
     height: 100%;
   }
 
-  /* Sin `data-acercar` la foto vuelve en el acto a su tamaño: solo ocurre cuando ya es invisible. */
+  /* La foto se ve completa, sin recortes: si su proporción no es la de la pantalla, quedan franjas azules. */
   .lamina :global(img) {
-    object-fit: cover;
-    transform-origin: center;
-  }
-
-  /* Acercamiento lento hacia el proyecto. Dura más que los 6,8 s que la foto se ve,
-     así que nunca se la ve detenerse; el script lo mantiene durante el fundido de salida.
-     Es una animación y no una transición para que arranque siempre desde la escala 1,
-     también en la primera foto, que se acerca antes de que la página termine de pintarse. */
-  .lamina[data-acercar] :global(img) {
-    animation: acercar 7s linear forwards;
-    will-change: transform;
-  }
-
-  @keyframes acercar {
-    from {
-      transform: scale(1);
-    }
-    to {
-      transform: scale(1.08);
-    }
+    object-fit: contain;
   }
 
   /* Un azul uniforme junta los tonos de las fotos; el degradado inferior sostiene el título y el
@@ -114,45 +91,11 @@ const fundido = 1800;
       rgb(13 24 40 / 0.4);
   }
 
-  /* Anclado abajo, donde el degradado del velo es más oscuro. */
+  /* Anclado abajo, donde el degradado del velo es más oscuro, justo sobre la flecha para bajar. */
   .marca {
     position: absolute;
-    inset: auto 0 12svh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
+    inset: auto 0 clamp(68px, 9svh, 96px);
     padding: 0 var(--margen);
-    text-align: center;
-  }
-
-  .nombre {
-    font-size: var(--titulo-l);
-    line-height: 0.95;
-  }
-
-  /* "Arquitectos" a la mitad de "Bueno Valdivia". */
-  .sub {
-    display: block;
-    margin-top: 0.2em;
-    font-size: 0.5em;
-  }
-
-  .integrantes {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    /* Texto pequeño sobre fotografía: el halo azul asegura 4,5:1 aunque caiga sobre una zona clara. */
-    text-shadow: 0 0 10px rgb(13 24 40 / 0.6);
-  }
-
-  @media (min-width: 720px) {
-    .marca {
-      gap: 28px;
-    }
   }
 
   .bajar {
@@ -169,10 +112,6 @@ const fundido = 1800;
   @media (prefers-reduced-motion: reduce) {
     .lamina {
       transition: none;
-    }
-
-    .lamina[data-acercar] :global(img) {
-      animation: none;
     }
   }
 </style>
