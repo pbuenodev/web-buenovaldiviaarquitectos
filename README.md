@@ -17,14 +17,14 @@ Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático he
 | `pnpm build` | Construye el sitio en `dist/` |
 | `pnpm preview` | Sirve `dist/` para revisarlo como quedará publicado |
 | `pnpm check` | Revisa tipos en archivos `.astro` y `.ts` |
-| `pnpm test` | Pruebas unitarias (catálogo de obras y enlaces de WhatsApp) |
+| `pnpm test` | Pruebas unitarias (catálogo de obras, enlaces de WhatsApp y medidas y metadatos de las fotos de origen) |
 | `pnpm test:e2e` | Prueba de humo en navegador, en teléfono y escritorio. Requiere `pnpm build` antes |
 | `pnpm reescalar:instalar` | Descarga Real-ESRGAN (IA) a `tools/`, una sola vez. Ver «Reescalar fotos» |
 | `pnpm reescalar` | Amplía fotos con IA para usarlas de fondo. Ver «Reescalar fotos» |
 | `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 300 KB (400 KB las de más de 1600 px, que son las del hero) |
 | `pnpm verificar` | Todo lo anterior en orden: tipos, pruebas, build, peso de imágenes y navegador |
 
-El primer `pnpm build` tarda unos 12 minutos (medido con las 272 fotos y las 6 del hero: 2129 versiones de imagen, `dist/` de 122 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 64 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar.
+El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las 269 fotos de obra y las 6 del hero, ya rescatadas: 2247 versiones de imagen, `dist/` de 166 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 151 MB en `src/content/obras/` y 6 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
 
 ## Estructura
 
@@ -34,7 +34,7 @@ scripts/                 importar-obras, reescalar-imagenes y verificar-imagenes
 tools/                   herramientas descargadas (Real-ESRGAN); no se versiona
 src/
   assets/logo/           variantes del logo (original.svg es la fuente)
-  assets/portada/        fotos del hero, NN-<slug>.webp (las escribe `pnpm importar`)
+  assets/portada/        fotos del hero, NN-<slug>.webp (ver «Origen de las fotos»)
   content/obras/<slug>/  una carpeta por obra: index.yaml y sus fotos
   content.config.ts      esquema que valida cada index.yaml
   config/site.ts         nombre, WhatsApp, mensajes y redes
@@ -80,6 +80,13 @@ Sobre las fotos:
 - Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que se conservan hasta **2880 px** y el sitio sirve hasta **2560 px**. Para ellas conviene una foto de al menos 2560 px de ancho (ver «Reescalar fotos»). Los originales sin comprimir se guardan fuera del repositorio.
 - Las fotos verticales y las de menos de 900 px de ancho se muestran más angostas y centradas en la ficha, sin ampliarse.
 - Si `pnpm verificar:imagenes` falla, bajar la calidad AVIF en `src/components/Foto.astro` (hoy 50).
+- `pnpm test` falla, nombrando el archivo, si una foto de origen lleva metadatos (EXIF o XMP, que pueden traer la ubicación) o pasa su lado mayor: 2000 px en las obras y 2880 px en el hero. Lo revisa venga la foto de donde venga, porque no todas pasan por `pnpm importar`.
+
+## Origen de las fotos
+
+Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. Quedaron sin reemplazo, tal como venían del cliente, las láminas `00` a `02` del hero, `casa-los-muermos/foto-06` y `foto-07`, `centro-dialisis-pudahuel-sur/foto-05` y `colegio-ecole-noel/foto-01` y `foto-04`.
+
+**Cuidado: `pnpm importar` deshace ese reemplazo.** El importador reescribe las fotos de cada obra (y del hero) desde la entrega del cliente. Para cambiar solo datos de una obra, editar su `index.yaml` y su manifiesto a mano, o importar sabiendo que habrá que volver a copiar las fotos del Rescatador.
 
 ## Importar obras desde la entrega del cliente
 
@@ -151,7 +158,7 @@ Ver `.env.example`.
 Antes de publicar para el cliente hay que cambiar:
 
 - [x] Fotografías y portadas: entrega final del cliente (27 obras, 271 fotos, 6 láminas en el hero)
-- [ ] Fotos mejoradas del drive para Bosque Golf lotes 1 y 2 y Edificio Central Tráfico Alameda (la del poste): copiarlas a la entrega con el mismo número y reimportar esas obras
+- [x] Fotos mejoradas de Bosque Golf lotes 1 y 2 y Edificio Central Tráfico Alameda (la del poste): resuelto con las fotografías rescatadas (ver «Origen de las fotos»), en lugar de las del drive
 - [x] Ciudad, ubicación y texto de las obras: tomados del documento del cliente (diciembre de 2026)
 - [ ] Confirmar la comuna del Edificio Central Tráfico Alameda (Exposición 295) y de Oficinas y Bodegas Cueto (Cueto 758): se asumió Santiago, marcada con `# PREGUNTA ABIERTA`
 - [ ] Confirmar el orden de la grilla: las 10 obras anteriores conservan su posición y las 11 nuevas van al final, agrupadas por categoría (`orden` en cada manifiesto)
