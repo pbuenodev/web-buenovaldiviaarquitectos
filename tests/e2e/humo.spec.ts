@@ -13,7 +13,9 @@ const SEGUNDA_OBRA = { slug: 'edificio-central-trafico-alameda', nombre: 'Edific
 const ULTIMA_OBRA = { slug: 'colegio-zoltan-dienes', nombre: 'Colegio Zoltan Dienes' };
 // Lotes del álbum del condominio, en su orden, y la carpeta con sus fotos generales, que va al final.
 const LOTES = [1, 2, 3, 4, 5].map((n) => ({ slug: `bosque-golf-lote-${n}`, nombre: `Bosque Golf, Lote ${n}` }));
-const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 23 };
+const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 22 };
+// Sin la foto movida (`18/05`), que salió del sitio con las fotografías rescatadas.
+const LA_SERENA = { slug: 'oficinas-urbana-la-serena', fotos: 10 };
 const ALBUM = [...LOTES, FOTOS_GENERALES];
 const REGION_ALBUM = `Obras de ${PRIMERA_OBRA.nombre}`;
 // Fotos de la portada, en su orden, por el nombre de su obra (su texto alternativo). Elegidas por el cliente.
@@ -469,6 +471,11 @@ test.describe('ficha de obra', () => {
       await expect(foto).toHaveAttribute('height', /\d+/);
     }
     await sinDesbordeHorizontal(page);
+
+    // Una obra que perdió una foto sigue numerada sin huecos.
+    await page.goto(`/obras/${LA_SERENA.slug}/`);
+    const deLaSerena = await page.locator('.fotos img').evaluateAll((imgs) => imgs.map((img) => img.getAttribute('src')!.split('/').pop()!.split('.')[0]!));
+    expect(deLaSerena).toEqual(Array.from({ length: LA_SERENA.fotos }, (_, i) => `foto-${String(i + 1).padStart(2, '0')}`));
   });
 
   test('bajo el título va el texto de la obra o, si no tiene, su ubicación', async ({ page }) => {
