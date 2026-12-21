@@ -1,5 +1,5 @@
 ---
-import { enfoqueDe } from '../config/portada';
+import { anchoMaximoDe, enfoqueDe } from '../config/portada';
 import type { LaminaDelSitio } from '../lib/obras';
 import Foto from './Foto.astro';
 import NombreOficina from './NombreOficina.astro';
@@ -11,6 +11,13 @@ interface Props {
 }
 
 const { laminas, segundos = 5 } = Astro.props;
+/**
+ * Ancho con que se pinta una foto que cubre la portada: en una pantalla más alta que la foto (en proporción), `cover`
+ * la escala por alto y mide `alto × ancho/alto`; en las demás, el ancho de la pantalla. Así el navegador pide una
+ * versión que cubre la pantalla a su densidad (con "100vw", un teléfono vertical pedía 1200 px y los estiraba ×3,8).
+ */
+const sizesDe = ({ width, height }: { width: number; height: number }) =>
+  `(max-aspect-ratio: ${width}/${height}) ${Math.round((1000 * width) / height) / 10}vh, 100vw`;
 /** Milisegundos del fundido entre fotografías. */
 const fundido = 1800;
 ---
@@ -29,9 +36,9 @@ const fundido = 1800;
         <Foto
           src={foto.imagen}
           alt={obra.nombre}
-          sizes="100vw"
+          sizes={sizesDe(foto.imagen)}
           prioritaria={i === 0}
-          anchoMaximo={2560}
+          anchoMaximo={anchoMaximoDe(foto.archivo)}
           aplazada={i > 0}
           style={`--enfoque: ${enfoqueDe(foto.archivo)}`}
         />

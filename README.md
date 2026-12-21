@@ -78,7 +78,7 @@ Para quitar una obra, borrar su carpeta.
 
 Sobre las fotos:
 
-- Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que pueden tener hasta **2880 px** y el sitio sirve hasta **2560 px**. Hoy cuatro de las cinco son copias de fotos de obra, de unos 1900 px; para más nitidez en pantallas grandes conviene una de al menos 2560 px de ancho (ver «Reescalar fotos»). Los originales sin comprimir se guardan fuera del repositorio.
+- Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que pueden tener hasta **2880 px** y el sitio sirve hasta **2880 px** (ver «Portada del inicio»). Los originales sin comprimir se guardan fuera del repositorio.
 - Las fotos verticales y las de menos de 900 px de ancho se muestran más angostas y centradas en la ficha, sin ampliarse.
 - Si `pnpm verificar:imagenes` falla, bajar la calidad AVIF en `src/components/Foto.astro` (hoy 50).
 - `pnpm test` falla, nombrando el archivo, si una foto de origen lleva metadatos (EXIF o XMP, que pueden traer la ubicación) o pasa su lado mayor: 2000 px en las obras y 2880 px en el hero. Lo revisa venga la foto de donde venga, porque no todas pasan por `pnpm importar`.
@@ -89,13 +89,23 @@ Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el p
 
 ## Portada del inicio
 
-El hero muestra las fotos de `src/assets/portada/`, en el orden de su nombre, `NN-<slug>.webp`: el número da el orden y `<slug>` la obra, cuyo nombre es el texto alternativo. Cada foto cubre toda la portada, recortada sin deformarse. Desde diciembre de 2026 son cinco láminas de cuatro proyectos, copiadas byte a byte del catálogo: la aérea de Bosque Golf (`bosque-golf-fotos-generales/foto-01`), Bosque Golf Lote 4 (`foto-02`), Casa en El San Cristóbal (la lámina de 2880 px que ya existía), Colegio Jean Jacques (`foto-02`) y Laboratorios Tecnolab (`foto-03`).
+El hero muestra las fotos de `src/assets/portada/`, en el orden de su nombre, `NN-<slug>.webp`: el número da el orden y `<slug>` la obra, cuyo nombre es el texto alternativo. Cada foto cubre toda la portada, recortada sin deformarse. Desde diciembre de 2026 son cinco láminas de cuatro proyectos, sacadas del catálogo: la aérea de Bosque Golf (`bosque-golf-fotos-generales/foto-01`), Bosque Golf Lote 4 (`foto-02`), Casa en El San Cristóbal (la lámina de 2880 px que ya existía), Colegio Jean Jacques (`foto-02`) y Laboratorios Tecnolab (`foto-03`).
+
+Las fotos de obra miden unos 1900 px y a pantalla completa se veían pixeladas en teléfonos y pantallas retina, así que las láminas `00`, `01`, `03` y `04` son **ampliaciones a 2880 px** hechas con `pnpm reescalar` (ver «Reescalar fotos»). La foto de la ficha no cambia. Se ampliaron con mezcla 0,85, salvo Jean Jacques, que quedó con 0,7 porque con 0,85 la cara del niño del letrero se veía plastificada. Para rehacerlas:
+
+```sh
+pnpm reescalar src/content/obras/laboratorios-tecnolab/foto-03.webp --salida /tmp/reescaladas   # mezcla 0,85 por defecto
+cp /tmp/reescaladas/foto-03.webp src/assets/portada/04-laboratorios-tecnolab.webp
+```
+
+Cada pantalla descarga la versión que la cubre a su densidad: `Portada.astro` calcula el `sizes` de cada lámina según su proporción. El sitio sirve hasta 2880 px de cada lámina, salvo las que pasen los 400 KB en AVIF a ese ancho: esas quedan en `anchoMaximoPortada` de `src/config/portada.ts` (hoy, San Cristóbal a 2560 px).
 
 Para cambiar una lámina:
 
-1. Copiar la foto tal cual: `cp src/content/obras/<slug>/foto-NN.webp src/assets/portada/NN-<slug>.webp`. La obra puede ser un lote de un álbum.
+1. Ampliar la foto a 2880 px con `pnpm reescalar src/content/obras/<slug>/foto-NN.webp --salida /tmp/reescaladas`, revisarla al 100 % junto a la original y copiarla como `src/assets/portada/NN-<slug>.webp`. Si ya mide 2880 px, copiarla tal cual. La obra puede ser un lote de un álbum.
 2. Si en un teléfono vertical (390 × 844) la obra queda fuera, indicar en `src/config/portada.ts` qué zona conservar, como `object-position` (p. ej. `'18% 50%'` conserva el lado izquierdo). Sin entrada se conserva el centro.
-3. Actualizar `PORTADA` en `tests/e2e/humo.spec.ts` y revisar el resultado a 390 × 844 y 1440 × 900. La prueba e2e falla si los integrantes no se leen sobre alguna foto (contraste 4,5:1).
+3. Ejecutar `pnpm build && pnpm verificar:imagenes`. Si su AVIF de 2880 px pasa los 400 KB, darle 2560 en `anchoMaximoPortada`.
+4. Actualizar `PORTADA` en `tests/e2e/humo.spec.ts` y revisar el resultado a 390 × 844 y 1440 × 900. La prueba e2e falla si los integrantes no se leen sobre alguna foto (contraste 4,5:1).
 
 El hero no se importa: `pnpm importar portada` falla y remite a esta sección.
 

@@ -13,6 +13,22 @@ export const enfoquePortada: Record<string, string> = {
 
 export const ENFOQUE_POR_OMISION = '50% 50%';
 
+const sinExtension = (archivo: string) => archivo.replace(/\.[^.]+$/, '');
+
 export function enfoqueDe(archivo: string): string {
-  return enfoquePortada[archivo.replace(/\.[^.]+$/, '')] ?? ENFOQUE_POR_OMISION;
+  return enfoquePortada[sinExtension(archivo)] ?? ENFOQUE_POR_OMISION;
+}
+
+/**
+ * Ancho máximo que se sirve de cada foto de la portada. Lo más ancho posible, para que no se estire en pantallas de alta
+ * densidad, sin que su AVIF más ancha pase los 400 KB (`pnpm verificar:imagenes`). Medido en diciembre de 2026: a 2880 px
+ * las láminas ampliadas pesan 340–369 KB; San Cristóbal pesa 515 KB y queda en 2560 px (368 KB).
+ */
+export const ANCHO_MAXIMO_PORTADA = 2880;
+export const anchoMaximoPortada: Record<string, number> = {
+  '02-casa-san-cristobal': 2560,
+};
+
+export function anchoMaximoDe(archivo: string): number {
+  return anchoMaximoPortada[sinExtension(archivo)] ?? ANCHO_MAXIMO_PORTADA;
 }

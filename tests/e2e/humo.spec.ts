@@ -199,6 +199,33 @@ test.describe('inicio', () => {
     await sinDesbordeHorizontal(page);
   });
 
+  for (const caso of [
+    { nombre: 'teléfono 390 × 844 a densidad 3', viewport: { width: 390, height: 844 }, densidad: 3, laMasAncha: true },
+    { nombre: 'notebook 1440 × 900 a densidad 2', viewport: { width: 1440, height: 900 }, densidad: 2, laMasAncha: true },
+    { nombre: 'monitor 1920 × 1080 a densidad 1', viewport: { width: 1920, height: 1080 }, densidad: 1, laMasAncha: false },
+  ]) {
+    test(`la primera foto de la portada se descarga con resolución suficiente: ${caso.nombre}`, async ({ browser, baseURL }, info) => {
+      test.skip(info.project.name !== 'escritorio', 'cada caso fija su propia pantalla: basta con correrlo una vez');
+      const contexto = await browser.newContext({ baseURL, viewport: caso.viewport, deviceScaleFactor: caso.densidad });
+      const page = await contexto.newPage();
+      await page.goto('/');
+      const { real, anchos } = await page.locator('[data-lamina] img').first().evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        // Píxeles reales del archivo elegido (naturalWidth del img viene corregido por el descriptor del srcset).
+        const crudo = new Image();
+        crudo.src = img.currentSrc;
+        await crudo.decode();
+        const srcset = img.parentElement!.querySelector('source[type="image/avif"]')!.getAttribute('srcset')!;
+        return { real: crudo.naturalWidth, anchos: srcset.split(',').map((c) => Number(c.trim().split(/\s+/)[1]!.replace('w', ''))) };
+      });
+      const masAncha = Math.max(...anchos);
+      if (caso.laMasAncha) expect(real, 'la versión más ancha').toBe(masAncha);
+      // La más chica que cubre los 1920 px de pantalla, y no una más ancha.
+      else expect(real, 'la menor que basta').toBe(Math.min(...anchos.filter((a) => a >= 1920)));
+      await contexto.close();
+    });
+  }
+
   test('cada foto de la portada conserva su zona al recortarse', async ({ page }) => {
     await page.goto('/');
     // Lote 4 conserva su lado izquierdo (src/config/portada.ts); Tecnolab, sin entrada, el centro.
