@@ -18,11 +18,9 @@ const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos ge
 const LA_SERENA = { slug: 'oficinas-urbana-la-serena', fotos: 10 };
 const ALBUM = [...LOTES, FOTOS_GENERALES];
 const REGION_ALBUM = `Obras de ${PRIMERA_OBRA.nombre}`;
-// Fotos de la portada, en su orden, por el nombre de su obra (su texto alternativo). Elegidas por el cliente.
+// Fotos de la portada, en su orden, por el nombre de su obra (su texto alternativo). Elegidas por el cliente;
+// quedan solo las que vienen en la entrega de fotografías rescatadas.
 const PORTADA = [
-  PRIMERA_OBRA.nombre,
-  SEGUNDA_OBRA.nombre,
-  SEGUNDA_OBRA.nombre,
   'Casa en El San Cristóbal',
   'Edificio Panamericana',
   'Edificio Panamericana',
@@ -530,8 +528,8 @@ test.describe('ficha de obra', () => {
         expect(Math.abs(a.y - b.y), `${slug}: bordes alineados`).toBeLessThan(1.5);
       }
     }
-    // En Los Muermos las dos verticales comparten fila, y una horizontal se ve más ancha que una vertical.
-    await page.goto('/obras/casa-los-muermos/');
+    // En Colegio Ecole Noel las dos primeras fotos, verticales, comparten fila.
+    await page.goto('/obras/colegio-ecole-noel/');
     const proporciones = await page.locator('.fotos .fila').evaluateAll((filas) =>
       filas.map((fila) => [...fila.querySelectorAll('img')].map((img) => img.getBoundingClientRect().width / img.getBoundingClientRect().height)),
     );

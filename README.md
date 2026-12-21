@@ -84,7 +84,7 @@ Sobre las fotos:
 
 ## Origen de las fotos
 
-Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. Quedaron sin reemplazo, tal como venían del cliente, las láminas `00` a `02` del hero, `casa-los-muermos/foto-06` y `foto-07`, `centro-dialisis-pudahuel-sur/foto-05` y `colegio-ecole-noel/foto-01` y `foto-04`.
+Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. No queda en el sitio ninguna foto que no venga de esa entrega: las que no venían (el hero `00` a `02`, dos de Casa en Los Muermos, una de Centro de Diálisis Pudahuel Sur y dos de Colegio Ecole Noel) se quitaron, y el hero quedó con 3 láminas.
 
 **Cuidado: `pnpm importar` deshace ese reemplazo.** El importador reescribe las fotos de cada obra (y del hero) desde la entrega del cliente. Para cambiar solo datos de una obra, editar su `index.yaml` y su manifiesto a mano, o importar sabiendo que habrá que volver a copiar las fotos del Rescatador.
 
