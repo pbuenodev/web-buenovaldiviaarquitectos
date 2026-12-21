@@ -27,11 +27,11 @@
 
 **D3. La verificación de las fotos de origen es una prueba unitaria** (`tests/unit/fotos-origen.test.ts`, con sharp): recorre `src/content/obras/*/` y `src/assets/portada/`, y falla nombrando el archivo si tiene EXIF o XMP, o si su lado mayor pasa 2000 px (obra) o 2880 px (portada). Así corre en `pnpm test`, dentro de `pnpm verificar`, sin necesitar `dist/`. Se descarta sumarlo a `verificar-imagenes.mjs`, que revisa lo generado en `dist/` y no las fuentes. ICC no se exige: hoy ninguna lo lleva, pero un perfil de color no es un dato personal.
 
-**D4. Las 8 fotos fuera de la entrega no se tocan.** Las láminas `00`–`02` de la portada (así lo pide `PROMPT-web.md`) y las 5 de obra (`casa-los-muermos/foto-06`, `foto-07`, `centro-dialisis-pudahuel-sur/foto-05`, `colegio-ecole-noel/foto-01`, `foto-04`) son las apartadas en el Rescatador por sospecha de IA y esperan los originales del cliente. Supuesto: deben seguir publicadas tal cual. Se le confirma al usuario en el resumen final.
+**D4. Las 8 fotos fuera de la entrega salen del sitio** (el usuario, 2026-12-20: «no dejes ninguna foto que no sea del último catálogo»; reemplaza el supuesto inicial de dejarlas). Se borran con `git rm` y se renumeran las siguientes como en D2: Los Muermos `foto-08`,`09` → `06`,`07`; Pudahuel Sur `foto-06` → `05`; Ecole Noel `foto-02`,`03` → `01`,`02` y `05`–`08` → `03`–`06`. Ninguna obra queda sin fotos. Las láminas que quedan (`03`, `04` y `05`) conservan su nombre, que es su número en la entrega del cliente y el de `scripts/portada.json`, que deja solo esas tres. La lámina prioritaria pasa a ser San Cristóbal. Conflicto que se avisa al usuario: en la reunión del 2026-12-10 el cliente pidió conservar la aérea del condominio y sacar las de Panamericana; con esta decisión pasa lo contrario. Los manifiestos de obra no cambian: describen la entrega del cliente, y solo se usan con `--fotos` (D6).
 
 **D5. Si una AVIF pasa el límite, se informa y no se arregla.** Se listan archivo, medida y peso, y se propone una solución (por ejemplo, calidad AVIF menor solo en esas fotos mediante una lista en `Foto.astro`). No se sube el límite ni se cambia `Foto.astro` sin respuesta del usuario. La excepción de 400 KB sobre 1600 px se mantiene tal como está.
 
-**D6. Reimportar: se documenta y se proponen opciones, sin cambiar el script.** En el README, en «Importar obras», se advierte que las fotos de las obras vienen ahora de la entrega del Rescatador y que `pnpm importar` las sobrescribiría con las del cliente. Opciones para que el usuario elija:
+**D6. Reimportar: el importador solo toca fotos con `--fotos`** (opción (a), aprobada por el usuario el 2026-12-20). Sin la opción, `importarObra` reescribe solo el `index.yaml`: toma la portada de la primera foto que ya está en la carpeta, falla si la obra tiene `origen` y no tiene fotos, no lee la entrega y, en un álbum sin `origen`, no borra nada. Tampoco corre la revisión de repetidas, porque esa revisión lee la entrega, y la portada se informa sin cambios. Con `--fotos`, el comportamiento es el de siempre. Antecedentes: En el README, en «Importar obras», se advierte que las fotos de las obras vienen ahora de la entrega del Rescatador y que `pnpm importar` las sobrescribiría con las del cliente. Opciones para que el usuario elija:
 (a) que el importador, por omisión, solo reescriba `index.yaml` y toque las fotos solo con una bandera explícita;
 (b) usar su carpeta `reescaladas/<origen>/` con las fotos del Rescatador, aunque recomprimiría a WebP 85;
 (c) quitar la importación de fotos del script.
@@ -44,8 +44,8 @@ La (a) es la recomendada: conserva el importador para textos y orden.
 - [Build más lento en Cloudflare: las fotos que eran chicas ahora generan todos sus anchos] → Medir el build en frío (D7). Si pasa de unos 15 minutos, avisar antes de publicar. La caché de Cloudflare no persiste entre builds.
 - [AVIF sobre el límite por el detalle nuevo] → D5.
 - [Repositorio de unos 150 MB en fotos, contra 68 MB] → Aceptado: es la fuente aprobada. El límite de 25 MiB por archivo de Cloudflare Pages no aplica, porque las fuentes no se publican (`copiaSinRastreo`) y la mayor pesa 1,9 MB.
-- [Un `pnpm importar` futuro deshace el reemplazo] → README (D6). Hoy además falla porque su entrega ya no existe.
-- [Las 8 fotos sin reemplazo se ven peor junto a las rescatadas] → Fuera de alcance (D4). Queda anotado como pendiente.
+- [Un `pnpm importar --fotos` deshace el reemplazo] → La opción es explícita y el README lo advierte (D6). Además hoy falla, porque la entrega del cliente ya no existe.
+- [La portada queda con 3 láminas, dos de Panamericana, al revés de lo que pidió el cliente el 2026-12-10] → Decisión del usuario (D4). Se le avisa; elegir láminas nuevas es otro cambio.
 - [Un error en el CSV deja una foto en la obra equivocada] → El calce del Rescatador fue por huella exacta contra el sitio. Además, el script verifica la existencia de cada destino y el hash tras copiar, y las capturas permiten revisarlo a ojo.
 
 ## Migration Plan
@@ -58,4 +58,3 @@ La (a) es la recomendada: conserva el importador para textos y orden.
 ## Open Questions
 
 - ¿Va `IMG_4197` (Lote 2, «terminada, pero hoy no está en el sitio») en el Lote 2, y en qué posición? Si va, se agrega en otro cambio.
-- ¿Cuál de las opciones de D6 prefiere el usuario para el importador?

@@ -24,7 +24,7 @@ Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático he
 | `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 300 KB (400 KB las de más de 1600 px, que son las del hero) |
 | `pnpm verificar` | Todo lo anterior en orden: tipos, pruebas, build, peso de imágenes y navegador |
 
-El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las 269 fotos de obra y las 6 del hero, ya rescatadas: 2247 versiones de imagen, `dist/` de 166 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 151 MB en `src/content/obras/` y 6 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
+El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 264 fotos de obra y 3 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
 
 ## Estructura
 

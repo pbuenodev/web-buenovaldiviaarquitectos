@@ -31,6 +31,23 @@
 - [x] 5.2 Tomar las capturas «después», con las mismas páginas, anchos y procedimiento que en 1.3; verificar que existen las 8 y revisar a ojo que cada ficha muestra sus fotos rescatadas en el mismo orden que antes (La Serena y fotos generales, con una foto menos)
 - [x] 5.3 Escribir para el usuario el resumen pedido en `PROMPT-web.md`: fotos reemplazadas (267), qué salió (2 fotos y sus renumeraciones), resultado de `pnpm verificar`, peso de fuentes y de `dist/` antes y después, tiempo de build y rutas completas de las capturas; pendientes: `IMG_4197`, opción para el importador (D6), las 8 fotos sin reemplazo (D4) y, si las hubo, las AVIF sobre el límite. Verificar que cada cifra viene de la línea base o de 5.1
 
+## 6. Fuera las fotos que no son del último catálogo (decisión del 2026-12-20)
+
+- [x] 6.1 `git rm` de las láminas `00`–`02` de `src/assets/portada/` y quitar `00.webp`–`02.webp` de `scripts/portada.json` (D4); verificar que quedan `03`, `04` y `05` y que `portada.json` nombra exactamente esas tres
+- [x] 6.2 `git rm` y renumerar sin huecos (D4): Los Muermos (sin `foto-06` y `foto-07`), Pudahuel Sur (sin `foto-05`) y Ecole Noel (sin `foto-01` y `foto-04`); verificar que cada carpeta tiene `foto-01…NN` seguidas (7, 5 y 6 fotos) y que las 267 fotos de origen que quedan en el sitio son exactamente las 267 de la entrega (por sha256)
+- [x] 6.3 `tests/e2e/humo.spec.ts`: `PORTADA` con las 3 láminas que quedan (San Cristóbal, Panamericana, Panamericana) y la prueba de las verticales en fila pasa a Colegio Ecole Noel; README: «Origen de las fotos» ya no lista fotos sin reemplazar; verificar `pnpm build && pnpm test:e2e`
+- [x] 6.4 Commit «feat: sin fotos fuera del catálogo rescatado»; verificar con `git show --stat` que solo toca fotos, `portada.json`, `humo.spec.ts` y README
+
+## 7. Importador: fotos solo con `--fotos` (D6)
+
+- [x] 7.1 En `scripts/importar-obras.mjs`, opción `--fotos`: sin ella, `importarObra` solo reescribe `index.yaml` (portada = primera foto de la carpeta; falla si la obra tiene `origen` y no tiene fotos; en un álbum no borra nada), no se revisan repetidas y la portada se informa sin cambios; con ella, el comportamiento de siempre. Verificar con `pnpm importar` sobre el repo que no cambia ninguna foto (`git status` sin cambios de `.webp`) y que los `index.yaml` quedan iguales
+- [x] 7.2 `tests/unit/importar-obras.test.ts`: las pruebas actuales usan `fotos: true`; casos nuevos sin la opción (fotos idénticas byte a byte y yaml reescrito con la primera foto como portada; obra con origen sin fotos falla pidiendo `--fotos`; álbum sin origen no borra nada; no necesita la entrega). README: comandos y advertencia con `--fotos`. Verificar `pnpm test`
+- [x] 7.3 Commit «feat: el importador solo toca las fotos con --fotos»; verificar con `git log --oneline -1`
+
+## 8. Integración final
+
+- [x] 8.1 `pnpm verificar` completo y capturas «después» otra vez (portada y Ecole Noel además de las 4 de antes); verificar que pasa y revisar a ojo que la portada recorre las 3 láminas y las fichas no muestran huecos
+
 ## Workflow follow-up
 
 - No hacer push, merge a `develop` ni desplegar hasta que el usuario apruebe las capturas.
