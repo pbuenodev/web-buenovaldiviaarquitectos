@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sitio } from '../../src/config/site';
-import { enlaceWhatsApp } from '../../src/lib/whatsapp';
+import { enlaceTelefono, enlaceWhatsApp } from '../../src/lib/whatsapp';
 
 describe('enlaceWhatsApp', () => {
   it('usa solo los dígitos del número', () => {
@@ -27,5 +27,15 @@ describe('mensajes configurados', () => {
 
   it('el mensaje general es el acordado', () => {
     expect(sitio.whatsapp.mensajeGeneral).toBe('Hola, vi su portafolio y me gustaría conversar sobre un proyecto.');
+  });
+});
+
+describe('enlaceTelefono', () => {
+  it('llama en formato internacional, solo con dígitos', () => {
+    expect(enlaceTelefono('+56 9 9979 4109')).toBe('tel:+56999794109');
+  });
+
+  it('falla si el número no tiene dígitos', () => {
+    expect(() => enlaceTelefono('sin número')).toThrow('sin dígitos');
   });
 });

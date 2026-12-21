@@ -1,6 +1,6 @@
 # Web Bueno Valdivia Arquitectos
 
-Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos que cubren la pantalla, recortadas sin deformarse, que cambian solas cada 5 segundos, bajo una cabecera con menú), la presentación «Quiénes somos» y la grilla de obras, una ficha por obra y el contacto por WhatsApp en el pie.
+Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos que cubren la pantalla, recortadas sin deformarse, que cambian solas cada 5 segundos, bajo una cabecera con menú), la presentación «Quiénes somos» y la grilla de obras, una ficha por obra y un pie centrado con la dirección, el mapa, WhatsApp, el correo, el teléfono y Facebook.
 
 ## Requisitos
 

@@ -830,121 +830,92 @@ test.describe('contacto', () => {
   test('el pie deja explícitos la dirección, el correo y el teléfono de la oficina', async ({ page }) => {
     for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
       await page.goto(ruta);
-      const datos = page.locator('#contacto .columnas');
-      await expect(datos).toContainText('Comandante Whiteside 4903, oficina 402, San Miguel, Santiago');
-      await expect(datos.getByRole('link', { name: CORREO })).toHaveAttribute('href', `mailto:${CORREO}`);
-      await expect(datos).toContainText(TELEFONO);
+      const pie = page.locator('#contacto');
+      await expect(pie.locator('.oficina')).toContainText('Comandante Whiteside 4903, oficina 402, San Miguel, Santiago');
+      await expect(pie.getByRole('link', { name: CORREO })).toHaveAttribute('href', `mailto:${CORREO}`);
+      await expect(pie.locator('.cierre')).toContainText(TELEFONO);
     }
   });
 
-  const columnasDelPie = ['Oficina', 'Contacto'];
-  const columna = (page: Page, nombre: string) => page.locator('#contacto').getByRole('region', { name: nombre, exact: true });
-
-  test('el pie lleva el nombre centrado arriba y tres columnas centradas, con encabezados accesibles', async ({ page }) => {
+  test('el pie va en una columna centrada: nombre, dirección, mapa y WhatsApp, sin columnas ni rótulos', async ({ page }) => {
     for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
       await page.goto(ruta);
+      const pie = page.locator('#contacto');
+      const partes = [
+        pie.locator('.nombre'),
+        pie.locator('.integrantes'),
+        pie.locator('.direccion'),
+        pie.locator('iframe:visible'),
+        pie.getByRole('link', { name: 'Escribir por WhatsApp' }),
+      ];
+      const cajas: { x: number; y: number; width: number; height: number }[] = [];
+      for (const parte of partes) cajas.push((await parte.boundingBox())!);
       const centro = page.viewportSize()!.width / 2;
-      const centroDe = async (selector: string) => {
-        const caja = (await page.locator(selector).first().boundingBox())!;
-        return caja.x + caja.width / 2;
-      };
-      for (const selector of ['#contacto .nombre', '#contacto .integrantes', '#contacto .columnas']) {
-        expect(Math.abs((await centroDe(selector)) - centro), `${ruta} ${selector} centrado`).toBeLessThan(2);
-      }
-      // Contenido centrado en cada columna.
-      for (const nombre of columnasDelPie) {
-        const caja = (await columna(page, nombre).boundingBox())!;
-        const titulo = (await columna(page, nombre).getByRole('heading', { level: 3 }).boundingBox())!;
-        expect(Math.abs(titulo.x + titulo.width / 2 - (caja.x + caja.width / 2)), `${nombre} centrado en su columna`).toBeLessThan(2);
-      }
-      // «Contacto» como título de la sección (oculto) y los tres de las columnas.
-      await expect(page.locator('#contacto').getByRole('heading', { level: 2, name: 'Contacto' })).toHaveClass(/solo-lectores/);
-      await expect(page.locator('#contacto').getByRole('heading', { level: 3 })).toHaveText(columnasDelPie);
-      await expect(page.locator('#contacto').getByRole('heading', { name: 'Redes' }), 'sin columna «Redes»').toHaveCount(0);
+      cajas.forEach((caja, k) => {
+        expect(Math.abs(caja.x + caja.width / 2 - centro), `${ruta}: parte ${k} centrada`).toBeLessThan(2);
+        if (k > 0) expect(caja.y, `${ruta}: parte ${k} bajo la anterior`).toBeGreaterThanOrEqual(cajas[k - 1]!.y + cajas[k - 1]!.height - 1);
+      });
+      // Solo el título de la sección, para lectores; sin rótulos «Oficina», «Contacto» ni «Redes».
+      await expect(pie.getByRole('heading', { level: 2, name: 'Contacto' })).toHaveClass(/solo-lectores/);
+      await expect(pie.getByRole('heading', { level: 3 })).toHaveCount(0);
+      await expect(pie.getByRole('heading', { name: 'Redes' })).toHaveCount(0);
+      await expect(pie.locator('.columnas, .columna')).toHaveCount(0);
       await sinDesbordeHorizontal(page);
     }
   });
 
-  test('las dos columnas: en fila, del mismo ancho y simétricas en escritorio, apiladas en teléfono, con su contenido', async ({ page, isMobile }) => {
-    for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
-      await page.goto(ruta);
-      const [oficinaCaja, contactoCaja] = await Promise.all(
-        columnasDelPie.map(async (nombre) => (await columna(page, nombre).boundingBox())!),
-      );
-      if (isMobile) {
-        expect(contactoCaja!.y, `${ruta}: Contacto bajo Oficina`).toBeGreaterThanOrEqual(oficinaCaja!.y + oficinaCaja!.height - 1);
-      } else {
-        expect(Math.round(contactoCaja!.y), `${ruta}: una fila`).toBe(Math.round(oficinaCaja!.y));
-        expect(oficinaCaja!.x).toBeLessThan(contactoCaja!.x);
-        expect(Math.abs(contactoCaja!.width - oficinaCaja!.width), `${ruta}: mismo ancho`).toBeLessThan(2);
-        await expect(columna(page, 'Contacto')).toHaveCSS('border-left-style', 'solid');
-        // La línea que separa las columnas cae bajo el centro del nombre.
-        const nombre = (await page.locator('#contacto .nombre').boundingBox())!;
-        expect(Math.abs(contactoCaja!.x - (nombre.x + nombre.width / 2)), `${ruta}: línea en el eje`).toBeLessThan(2);
-      }
-
-      const oficina = columna(page, 'Oficina');
-      await expect(oficina).toContainText('Comandante Whiteside 4903, oficina 402, San Miguel, Santiago');
-      await expect(oficina.locator('iframe')).toHaveCount(1);
-      const contacto = columna(page, 'Contacto');
-      await expect(contacto.getByRole('link', { name: CORREO })).toBeVisible();
-      await expect(contacto).toContainText(TELEFONO);
-      await expect(contacto.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
-      await expect(contacto.locator('.redes'), `${ruta}: sin redes en «Contacto»`).toHaveCount(0);
-      // Un dato por línea, sin separadores.
-      const [correo, numero] = [(await contacto.locator('.correo').boundingBox())!, (await contacto.locator('.numero').boundingBox())!];
-      expect(numero.y).toBeGreaterThanOrEqual(correo.y + correo.height - 1);
-      await expect(page.locator('#contacto address').first()).not.toContainText('·');
-      await expect(page.locator('#contacto address').nth(1)).not.toContainText('·');
-    }
-  });
-
-  test('las columnas quedan equilibradas: rótulos alineados y contenido centrado frente a frente', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'en teléfono van una bajo otra');
-    for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
-      await page.goto(ruta);
-      const medidas = await page.locator('#contacto .columna').evaluateAll((columnas) =>
-        columnas.map((columna) => {
-          const titulo = columna.querySelector('h3')!.getBoundingClientRect();
-          const cajas = [...columna.querySelector('.contenido')!.children].map((e) => e.getBoundingClientRect());
-          const arriba = Math.min(...cajas.map((c) => c.top));
-          const abajo = Math.max(...cajas.map((c) => c.bottom));
-          return { titulo: titulo.top, centro: (arriba + abajo) / 2 };
-        }),
-      );
-      const [oficina, contacto] = medidas as [(typeof medidas)[0], (typeof medidas)[0]];
-      expect(Math.abs(oficina.titulo - contacto.titulo), `${ruta}: rótulos alineados`).toBeLessThan(2);
-      expect(Math.abs(oficina.centro - contacto.centro), `${ruta}: contenido centrado`).toBeLessThan(4);
-    }
-  });
-
-  test('el cierre lleva la marca, Facebook y el lema: en fila con Facebook en el eje en escritorio, apilados en teléfono', async ({ page, isMobile }) => {
+  test('el cierre lleva la marca, correo, teléfono y Facebook con su ícono, y el lema', async ({ page, isMobile }) => {
     for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
       await page.goto(ruta);
       const cierre = page.locator('#contacto .cierre');
-      const [marca, facebook, lema] = await Promise.all(
-        [cierre.locator('img'), cierre.getByRole('link', { name: 'Facebook', exact: true }), cierre.getByText('Chile · Más de 30 años')].map(
-          async (l) => (await l.boundingBox())!,
-        ),
-      );
-      expect(facebook.height, 'Facebook ≥44 px').toBeGreaterThanOrEqual(44);
+      const enlaces = cierre.locator('.enlaces a');
+      await expect(enlaces).toHaveText([CORREO, TELEFONO, 'Facebook']);
+      await expect(enlaces.nth(0)).toHaveAttribute('href', `mailto:${CORREO}`);
+      await expect(enlaces.nth(1)).toHaveAttribute('href', 'tel:+56999794109');
+      await expect(enlaces.nth(2)).toHaveAttribute('href', FACEBOOK);
+      for (let k = 0; k < 3; k++) {
+        // El ícono va antes del texto y no se lee: el nombre accesible es solo el texto.
+        await expect(enlaces.nth(k).locator('svg[aria-hidden="true"]')).toHaveCount(1);
+        expect((await enlaces.nth(k).boundingBox())!.height, `enlace ${k} ≥44 px`).toBeGreaterThanOrEqual(44);
+      }
+      await expect(cierre.getByRole('link', { name: CORREO, exact: true })).toHaveCount(1);
+
+      const caja = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
+      const [marca, grupo, lema] = [await caja(cierre.locator('img')), await caja(cierre.locator('.enlaces')), await caja(cierre.locator('.lema'))];
       const centro = (c: typeof marca) => c.x + c.width / 2;
       const mitad = page.viewportSize()!.width / 2;
-      expect(Math.abs(centro(facebook) - mitad), `${ruta}: Facebook en el eje de la página`).toBeLessThan(2);
+      expect(Math.abs(centro(grupo) - mitad), `${ruta}: enlaces en el eje de la página`).toBeLessThan(2);
+      const ys: number[] = [];
+      for (let k = 0; k < 3; k++) ys.push((await caja(enlaces.nth(k))).y);
       if (isMobile) {
-        expect(facebook.y, `${ruta}: Facebook bajo la marca`).toBeGreaterThanOrEqual(marca.y + marca.height - 1);
-        expect(lema.y, `${ruta}: el lema bajo Facebook`).toBeGreaterThanOrEqual(facebook.y + facebook.height - 1);
-        expect(Math.abs(centro(marca) - mitad), `${ruta}: marca centrada`).toBeLessThan(2);
-        expect(Math.abs(centro(lema) - mitad), `${ruta}: lema centrado`).toBeLessThan(2);
+        expect(grupo.y).toBeGreaterThanOrEqual(marca.y + marca.height - 1);
+        expect(lema.y).toBeGreaterThanOrEqual(grupo.y + grupo.height - 1);
+        expect(ys[1]!, 'un enlace por línea').toBeGreaterThan(ys[0]! + 30);
+        expect(ys[2]!, 'un enlace por línea').toBeGreaterThan(ys[1]! + 30);
       } else {
         const medio = (c: typeof marca) => c.y + c.height / 2;
-        expect(Math.abs(medio(facebook) - medio(marca)), `${ruta}: en una fila`).toBeLessThan(4);
+        expect(Math.abs(medio(grupo) - medio(marca)), `${ruta}: en una fila`).toBeLessThan(4);
         expect(Math.abs(medio(lema) - medio(marca)), `${ruta}: en una fila`).toBeLessThan(4);
-        expect(marca.x + marca.width, `${ruta}: marca a la izquierda`).toBeLessThan(facebook.x);
-        expect(facebook.x + facebook.width, `${ruta}: lema a la derecha`).toBeLessThan(lema.x);
+        expect(marca.x + marca.width).toBeLessThan(grupo.x);
+        expect(grupo.x + grupo.width).toBeLessThan(lema.x);
+        expect(new Set(ys.map(Math.round)).size, 'los enlaces en una fila').toBe(1);
       }
       await sinDesbordeHorizontal(page);
     }
+  });
+
+  test('a 800 px el cierre se apila con los enlaces en una fila', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto('/');
+    const cierre = page.locator('#contacto .cierre');
+    const caja = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!;
+    const [marca, grupo, lema] = [await caja(cierre.locator('img')), await caja(cierre.locator('.enlaces')), await caja(cierre.locator('.lema'))];
+    expect(grupo.y).toBeGreaterThanOrEqual(marca.y + marca.height - 1);
+    expect(lema.y).toBeGreaterThanOrEqual(grupo.y + grupo.height - 1);
+    for (const c of [marca, grupo, lema]) expect(Math.abs(c.x + c.width / 2 - 400)).toBeLessThan(2);
+    const ys = await cierre.locator('.enlaces a').evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().y)));
+    expect(new Set(ys).size, 'los enlaces en una fila').toBe(1);
+    await sinDesbordeHorizontal(page);
   });
 
   test('el pie cabe en una pantalla de escritorio', async ({ page, isMobile }) => {
@@ -970,11 +941,11 @@ test.describe('contacto', () => {
 
       // Sin enlace aparte: el propio mapa trae «Abrir en Maps».
       await expect(page.locator('#contacto').getByRole('link', { name: 'Abrir en Google Maps' })).toHaveCount(0);
-      // Contenido en la columna «Oficina», hasta 380 px de ancho y en 4:3.
-      const [cajaMapa, cajaOficina] = [(await mapa.boundingBox())!, (await columna(page, 'Oficina').boundingBox())!];
+      // Bajo la dirección, hasta 380 px de ancho y en 4:3.
+      const [cajaMapa, cajaDireccion] = [(await mapa.boundingBox())!, (await page.locator('#contacto .direccion').boundingBox())!];
       expect(cajaMapa.width).toBeLessThanOrEqual(380);
-      expect(cajaMapa.x).toBeGreaterThanOrEqual(cajaOficina.x);
-      expect(cajaMapa.x + cajaMapa.width).toBeLessThanOrEqual(cajaOficina.x + cajaOficina.width);
+      if (page.viewportSize()!.width >= 1440) expect(Math.round(cajaMapa.width), 'en escritorio, 380 px').toBe(380);
+      expect(cajaMapa.y).toBeGreaterThanOrEqual(cajaDireccion.y + cajaDireccion.height);
       expect(Math.abs(cajaMapa.height - (cajaMapa.width * 3) / 4), '4:3').toBeLessThan(2);
     }
     for (const ancho of [320, 390]) {
@@ -1117,7 +1088,7 @@ test.describe('estructura del sitio', () => {
   test('los enlaces de navegación miden al menos 44 px de alto', async ({ page }) => {
     const alto = async (selector: string) => (await page.locator(selector).first().boundingBox())!.height;
     await page.goto('/');
-    for (const selector of ['.boton-menu', '.cabecera .logo', '[data-filtro]', '#contacto .redes a']) {
+    for (const selector of ['.boton-menu', '.cabecera .logo', '[data-filtro]', '#contacto .enlaces a']) {
       expect(await alto(selector), selector).toBeGreaterThanOrEqual(44);
     }
     await page.goto(`/obras/${PRIMERA_OBRA.slug}/`);

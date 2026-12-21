@@ -1,79 +1,65 @@
 ---
+import IconoCorreo from '../assets/iconos/correo.svg';
+import IconoTelefono from '../assets/iconos/telefono.svg';
 import marca from '../assets/logo/logo-marca-claro.svg';
 import LogoFacebook from '../assets/redes/facebook.svg';
 import { sitio } from '../config/site';
 import { urlMapaIntegrado } from '../lib/mapa';
+import { enlaceTelefono } from '../lib/whatsapp';
 import BotonWhatsApp from './BotonWhatsApp.astro';
 import NombreOficina from './NombreOficina.astro';
 
 const logos: Record<string, typeof LogoFacebook> = { Facebook: LogoFacebook };
-const redes = sitio.redes.filter((red) => red.url).map((red) => ({ ...red, Logo: logos[red.nombre] }));
+// En la franja de cierre: correo, teléfono y las redes con dirección, cada uno con su ícono.
+const enlaces = [
+  { texto: sitio.correo, url: `mailto:${sitio.correo}`, Icono: IconoCorreo, externo: false },
+  { texto: sitio.whatsapp.numero, url: enlaceTelefono(sitio.whatsapp.numero), Icono: IconoTelefono, externo: false },
+  ...sitio.redes.filter((red) => red.url).map((red) => ({ texto: red.nombre, url: red.url, Icono: logos[red.nombre], externo: true })),
+];
 const mapa = urlMapaIntegrado(sitio.mapa.consulta);
 const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
 ---
 
 <footer id="contacto" class="pie" aria-labelledby="titulo-contacto">
   <div class="interior">
-    {/* Cada columna tiene su rótulo visible; el título de la sección queda para lectores de pantalla y el menú. */}
+    {/* Sin rótulos visibles: el título de la sección queda para lectores de pantalla y el menú. */}
     <h2 id="titulo-contacto" class="solo-lectores">Contacto</h2>
 
-    {/* Arriba y centrado, el mismo bloque del nombre que el centro de la portada. */}
-    <div class="encabezado">
-      <NombreOficina />
-    </div>
+    {/* Una sola columna centrada: el nombre, como en el centro de la portada, y bajo él la oficina y WhatsApp. */}
+    <NombreOficina />
 
-    {/* Dos columnas iguales, centradas bajo el nombre: Oficina y Contacto. La línea que las separa cae en el eje. */}
-    <div class="columnas">
-      <section class="columna oficina" aria-labelledby="pie-oficina">
-        <h3 id="pie-oficina" class="rotulo titulo">Oficina</h3>
-        <div class="contenido">
-        <address class="datos">
-          <span class="direccion">{sitio.direccion}</span>
-        </address>
+    <div class="oficina">
+      <address class="direccion">{sitio.direccion}</address>
 
-        {/* Google Maps se pide solo al acercarse al pie: el script pone `src` cuando el mapa está a ~400 px de verse
-            (la carga diferida nativa de los iframes se adelanta varias pantallas). Sin scripts, la copia de <noscript>. */}
-        <figure class="mapa" data-mapa>
-          <iframe data-src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+      {/* Google Maps se pide solo al acercarse al pie: el script pone `src` cuando el mapa está a ~400 px de verse
+          (la carga diferida nativa de los iframes se adelanta varias pantallas). Sin scripts, la copia de <noscript>. */}
+      <figure class="mapa" data-mapa>
+        <iframe data-src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
+        ></iframe>
+        <noscript>
+          <iframe src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
           ></iframe>
-          <noscript>
-            <iframe src={mapa} title={tituloMapa} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen
-            ></iframe>
-          </noscript>
-        </figure>
-        </div>
-      </section>
+        </noscript>
+      </figure>
 
-      <section class="columna contacto" aria-labelledby="pie-contacto">
-        <h3 id="pie-contacto" class="rotulo titulo">Contacto</h3>
-        {/* Centrado en vertical frente al contenido de «Oficina»: el espacio libre se reparte arriba y abajo. */}
-        <div class="contenido">
-        <address class="datos">
-          <a href={`mailto:${sitio.correo}`} class="correo">{sitio.correo}</a>
-          <span class="numero">{sitio.whatsapp.numero}</span>
-        </address>
-        <BotonWhatsApp mensaje={sitio.whatsapp.mensajeGeneral} variante="claro">Escribir por WhatsApp</BotonWhatsApp>
-        </div>
-      </section>
+      <BotonWhatsApp mensaje={sitio.whatsapp.mensajeGeneral} variante="claro">Escribir por WhatsApp</BotonWhatsApp>
     </div>
 
-    {/* Marca, redes y lema. Desde 720 px en una fila de tres, con las redes en el eje de la página; en teléfono, apilados. */}
+    {/* Marca, enlaces y lema: en una fila desde 1080 px, con los enlaces en el eje de la página; más angosto, apilados. */}
     <div class="cierre">
       <img src={marca.src} alt="" width={marca.width} height={marca.height} />
-      {
-        redes.length > 0 && (
-          <ul class="rotulo redes">
-            {redes.map(({ nombre, url, Logo }) => (
-              <li>
-                <a href={url} target="_blank" rel="noopener">
-                  {Logo && <Logo aria-hidden="true" focusable="false" />}
-                  {nombre}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      <ul class="enlaces">
+        {
+          enlaces.map(({ texto, url, Icono, externo }) => (
+            <li>
+              <a href={url} {...(externo ? { target: '_blank', rel: 'noopener' } : {})}>
+                {Icono && <Icono aria-hidden="true" focusable="false" />}
+                {texto}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
       <span class="rotulo lema">{sitio.lema}</span>
     </div>
   </div>
@@ -105,59 +91,24 @@ const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
   .interior {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 40px;
     max-width: var(--ancho-pagina);
     margin: 0 auto;
     padding: 56px var(--margen) 32px;
   }
 
-  .encabezado {
-    display: flex;
-    justify-content: center;
-  }
-
-  /* Teléfono: las dos columnas una bajo otra, cada una con una línea fina arriba. */
-  .columnas {
-    display: grid;
-    width: 100%;
-    max-width: var(--ancho-fotos);
-    margin: 0 auto;
-  }
-
-  .columna {
+  /* Dirección, mapa y WhatsApp, uno bajo otro y centrados. */
+  .oficina {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 16px;
-    padding: 32px 0;
-    border-top: 1px solid rgb(238 240 243 / 0.16);
+    gap: 20px;
+    width: 100%;
     text-align: center;
   }
 
-  /* Lo que va bajo el rótulo. Las columnas se estiran al alto de la fila, así que el contenido de la más baja
-     queda centrado en vertical frente al de la más alta, con el rótulo de ambas a la misma altura. */
-  .contenido {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    width: 100%;
-  }
-
-  .titulo {
-    margin: 0;
-    font-size: inherit;
-    font-weight: inherit;
-    color: var(--gris-claro);
-  }
-
-  .datos {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+  .direccion {
     color: var(--gris-claro);
     font-style: normal;
     font-size: 15px;
@@ -165,16 +116,7 @@ const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
     line-height: 1.5;
   }
 
-  .correo {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    overflow-wrap: anywhere;
-  }
-
-  /* El mapa ocupa el ancho de su columna, sin pasar de 380 px, en 4:3. Su propio botón «Abrir en Maps» basta. */
+  /* El mapa ocupa el ancho disponible, sin pasar de 380 px, en 4:3. Su propio botón «Abrir en Maps» basta. */
   .mapa {
     width: 100%;
     max-width: 380px;
@@ -194,36 +136,13 @@ const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
     background: rgb(238 240 243 / 0.06);
   }
 
-  .redes {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 32px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .redes a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 0;
-    border-bottom: 1px solid rgb(238 240 243 / 0.35);
-  }
-
-  .redes :global(svg) {
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
-
-  /* Teléfono: marca, redes y lema uno bajo otro, centrados. */
+  /* Teléfono: marca, enlaces (uno por línea) y lema, centrados. */
   .cierre {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 16px;
+    width: 100%;
     padding-top: 24px;
     border-top: 1px solid rgb(238 240 243 / 0.16);
     color: var(--gris-claro);
@@ -234,32 +153,56 @@ const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
     height: 40px;
   }
 
+  .enlaces {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    letter-spacing: 0.04em;
+  }
+
+  .enlaces a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: rgb(238 240 243 / 0.35);
+    text-underline-offset: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .enlaces :global(svg) {
+    flex: none;
+    width: 20px;
+    height: 20px;
+  }
+
   @media (min-width: 720px) {
     .pie {
       margin-top: 140px;
     }
 
     .interior {
-      gap: 40px;
       padding-block: 64px 40px;
     }
 
-    /* Una fila de dos columnas iguales bajo una línea fina, separadas por una línea vertical de alto completo. */
-    .columnas {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border-top: 1px solid rgb(238 240 243 / 0.16);
+    .cierre img {
+      height: 48px;
     }
 
-    .columna {
-      padding: 40px 32px 0;
-      border-top: 0;
+    /* Tablet y escritorio angosto: los enlaces en una fila, entre la marca y el lema. */
+    .enlaces {
+      flex-direction: row;
     }
+  }
 
-    .columna + .columna {
-      border-left: 1px solid rgb(238 240 243 / 0.16);
-    }
-
-    /* Tres columnas: las laterales iguales, así las redes quedan en el eje del nombre y de la línea entre columnas. */
+  /* Escritorio: una fila de tres; las laterales iguales, así los enlaces quedan en el eje del nombre. */
+  @media (min-width: 1080px) {
     .cierre {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -267,23 +210,11 @@ const tituloMapa = `Mapa de la oficina de ${sitio.nombre}`;
     }
 
     .cierre img {
-      height: 48px;
       justify-self: start;
     }
 
     .lema {
       justify-self: end;
-    }
-  }
-
-  /* Escritorios muy estrechos: columnas de ~310 px; menos relleno para que el botón quepa en una línea. */
-  @media (min-width: 720px) and (max-width: 899px) {
-    .columna {
-      padding-inline: 16px;
-    }
-
-    .contacto :global(.boton) {
-      padding-inline: 20px;
     }
   }
 </style>
