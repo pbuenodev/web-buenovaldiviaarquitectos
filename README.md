@@ -181,7 +181,7 @@ Antes de publicar para el cliente hay que cambiar:
 - [ ] Pedir mejores originales de Casa en Marbella (453–604 px) y Oficinas Urbana en La Serena (640–960 px): se ven angostas en la ficha
 - [ ] Confirmar los rótulos de categoría "Edificios" y "Comercial" (diálisis, laboratorio y oficinas van en Comercial)
 - [ ] Confirmar que el teléfono de la oficina `+56 9 9979 4109` (en `src/config/site.ts`) es también su WhatsApp
-- [ ] Direcciones de Instagram y Facebook en `src/config/site.ts`
+- [x] Dirección de Facebook en `src/config/site.ts` (Instagram se quitó en diciembre de 2026)
 - [ ] `SITE_URL` con el dominio definitivo
 - [ ] Decidir si hace falta un aviso de cookies: el mapa de Google Maps del pie (`src/lib/mapa.ts`) carga recursos de Google al llegar al pie
 

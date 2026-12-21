@@ -35,6 +35,7 @@ const NOMBRE_OFICINA = 'Bueno Valdivia Arquitectos';
 const TELEFONO = '+56 9 9979 4109';
 const WHATSAPP = 'https://wa.me/56999794109';
 const CORREO = 'buenovaldivia@gmail.com';
+const FACEBOOK = 'https://www.facebook.com/p/Bueno-Valdivia-Arquitectos-100063503113082/';
 
 const laminaActiva = (page: Page) => page.locator('[data-lamina][data-activa] img');
 /** Deja visible solo la lámina `i`, con su foto cargada aunque estuviera aplazada. */
@@ -470,7 +471,7 @@ test.describe('cabecera y menú', () => {
   test('el menú empieza por "Quiénes somos", seguido de "Obras" y "Contacto"', async ({ page }) => {
     await page.goto('/');
     await abrirMenu(page);
-    await expect(menu(page).getByRole('link')).toHaveText(['Quiénes somos', 'Obras', 'Contacto', 'Instagram', 'Facebook'], {
+    await expect(menu(page).getByRole('link')).toHaveText(['Quiénes somos', 'Obras', 'Contacto', 'Facebook'], {
       ignoreCase: true,
     });
   });
@@ -491,15 +492,14 @@ test.describe('cabecera y menú', () => {
     await expect(page.locator('#obras')).toBeInViewport();
   });
 
-  test('el menú lista las redes, se abre con teclado y se cierra con Escape devolviendo el foco', async ({ page }) => {
+  test('el menú lista Facebook, se abre con teclado y se cierra con Escape devolviendo el foco', async ({ page }) => {
     await page.goto('/');
     const boton = page.getByRole('button', { name: 'Menú' });
     await boton.focus();
     await page.keyboard.press('Enter');
     await expect(menu(page)).toBeVisible();
-    for (const red of ['Instagram', 'Facebook']) {
-      await expect(menu(page).getByRole('link', { name: red })).toBeVisible();
-    }
+    await expect(menu(page).getByRole('link', { name: 'Facebook' })).toHaveAttribute('href', FACEBOOK);
+    await expect(menu(page).getByRole('link', { name: /instagram/i })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(menu(page)).toBeHidden();
     await expect(boton).toBeFocused();
@@ -758,7 +758,7 @@ test.describe('ficha de obra', () => {
 
 test.describe('contacto', () => {
   for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
-    test(`el pie de ${ruta} tiene WhatsApp, número y redes`, async ({ page }) => {
+    test(`el pie de ${ruta} tiene WhatsApp, número y Facebook, sin Instagram`, async ({ page }) => {
       await page.goto(ruta);
       const pie = page.locator('#contacto');
       await expect(pie).toContainText('Bueno Valdivia');
@@ -774,12 +774,13 @@ test.describe('contacto', () => {
       expect(enlace.searchParams.get('text')).toBe('Hola, vi su portafolio y me gustaría conversar sobre un proyecto.');
       await expect(boton.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 
-      for (const red of ['Instagram', 'Facebook']) {
-        const enlaceRed = pie.getByRole('link', { name: red, exact: true });
-        await expect(enlaceRed).toHaveAttribute('target', '_blank');
-        await expect(enlaceRed).toHaveAttribute('rel', 'noopener');
-        await expect(enlaceRed.locator('svg[aria-hidden="true"]')).toBeVisible();
-      }
+      const facebook = pie.getByRole('link', { name: 'Facebook', exact: true });
+      await expect(facebook).toHaveAttribute('href', FACEBOOK);
+      await expect(facebook).toHaveAttribute('target', '_blank');
+      await expect(facebook).toHaveAttribute('rel', 'noopener');
+      await expect(facebook.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await expect(page.locator('a[href*="instagram"]')).toHaveCount(0);
+      await expect(pie).not.toContainText(/instagram/i);
     });
 
     test(`la marca del pie de ${ruta} se ve más grande`, async ({ page, isMobile }) => {
@@ -862,6 +863,7 @@ test.describe('contacto', () => {
       await expect(contacto.getByRole('link', { name: CORREO })).toBeVisible();
       await expect(contacto).toContainText(TELEFONO);
       await expect(contacto.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
+      await expect(contacto.locator('.redes'), `${ruta}: sin redes en «Contacto»`).toHaveCount(0);
       // Un dato por línea, sin separadores.
       const [correo, numero] = [(await contacto.locator('.correo').boundingBox())!, (await contacto.locator('.numero').boundingBox())!];
       expect(numero.y).toBeGreaterThanOrEqual(correo.y + correo.height - 1);
@@ -889,28 +891,32 @@ test.describe('contacto', () => {
     }
   });
 
-  test('las redes van en fila dentro de «Contacto», bajo el botón de WhatsApp', async ({ page }) => {
+  test('el cierre lleva la marca, Facebook y el lema: en fila con Facebook en el eje en escritorio, apilados en teléfono', async ({ page, isMobile }) => {
     for (const ruta of ['/', `/obras/${PRIMERA_OBRA.slug}/`]) {
       await page.goto(ruta);
-      const contacto = columna(page, 'Contacto');
-      const boton = (await contacto.getByRole('link', { name: 'Escribir por WhatsApp' }).boundingBox())!;
-      const cajaColumna = (await contacto.boundingBox())!;
-      const cajas = [];
-      for (const red of ['Instagram', 'Facebook']) {
-        const enlace = contacto.getByRole('link', { name: red, exact: true });
-        await expect(enlace, `${ruta}: ${red} en «Contacto»`).toBeVisible();
-        await expect(enlace).toHaveAttribute('target', '_blank');
-        const caja = (await enlace.boundingBox())!;
-        expect(caja.height, `${red} ≥44 px`).toBeGreaterThanOrEqual(44);
-        expect(caja.y, `${red} bajo el botón`).toBeGreaterThanOrEqual(boton.y + boton.height);
-        cajas.push(caja);
+      const cierre = page.locator('#contacto .cierre');
+      const [marca, facebook, lema] = await Promise.all(
+        [cierre.locator('img'), cierre.getByRole('link', { name: 'Facebook', exact: true }), cierre.getByText('Chile · Más de 30 años')].map(
+          async (l) => (await l.boundingBox())!,
+        ),
+      );
+      expect(facebook.height, 'Facebook ≥44 px').toBeGreaterThanOrEqual(44);
+      const centro = (c: typeof marca) => c.x + c.width / 2;
+      const mitad = page.viewportSize()!.width / 2;
+      expect(Math.abs(centro(facebook) - mitad), `${ruta}: Facebook en el eje de la página`).toBeLessThan(2);
+      if (isMobile) {
+        expect(facebook.y, `${ruta}: Facebook bajo la marca`).toBeGreaterThanOrEqual(marca.y + marca.height - 1);
+        expect(lema.y, `${ruta}: el lema bajo Facebook`).toBeGreaterThanOrEqual(facebook.y + facebook.height - 1);
+        expect(Math.abs(centro(marca) - mitad), `${ruta}: marca centrada`).toBeLessThan(2);
+        expect(Math.abs(centro(lema) - mitad), `${ruta}: lema centrado`).toBeLessThan(2);
+      } else {
+        const medio = (c: typeof marca) => c.y + c.height / 2;
+        expect(Math.abs(medio(facebook) - medio(marca)), `${ruta}: en una fila`).toBeLessThan(4);
+        expect(Math.abs(medio(lema) - medio(marca)), `${ruta}: en una fila`).toBeLessThan(4);
+        expect(marca.x + marca.width, `${ruta}: marca a la izquierda`).toBeLessThan(facebook.x);
+        expect(facebook.x + facebook.width, `${ruta}: lema a la derecha`).toBeLessThan(lema.x);
       }
-      const [instagram, facebook] = cajas as [(typeof cajas)[0], (typeof cajas)[0]];
-      expect(Math.abs(instagram.y - facebook.y), `${ruta}: en la misma fila`).toBeLessThan(2);
-      expect(facebook.x, 'Facebook a la derecha de Instagram').toBeGreaterThan(instagram.x + instagram.width);
-      // Centradas en su columna.
-      const centroFila = (instagram.x + facebook.x + facebook.width) / 2;
-      expect(Math.abs(centroFila - (cajaColumna.x + cajaColumna.width / 2)), `${ruta}: centradas`).toBeLessThan(2);
+      await sinDesbordeHorizontal(page);
     }
   });
 

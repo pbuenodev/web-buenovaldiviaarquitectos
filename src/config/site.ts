@@ -1,5 +1,4 @@
 // Datos de la oficina y de contacto. Es el único lugar donde se cambian.
-// PROVISIONAL: las redes son de relleno hasta que el cliente entregue las reales.
 
 export const sitio = {
   nombre: 'Bueno Valdivia Arquitectos',
@@ -33,9 +32,6 @@ export const sitio = {
     mensajeGeneral: 'Hola, vi su portafolio y me gustaría conversar sobre un proyecto.',
     mensajeObra: (nombre: string) => `Hola, vi el proyecto ${nombre} en su portafolio y me gustaría conversar.`,
   },
-  // Una red sin dirección (cadena vacía) no se muestra.
-  redes: [
-    { nombre: 'Instagram', url: 'https://instagram.com/' },
-    { nombre: 'Facebook', url: 'https://facebook.com/' },
-  ],
+  // Una red sin dirección (cadena vacía) no se muestra. Desde diciembre de 2026 la oficina solo enlaza a su página de Facebook.
+  redes: [{ nombre: 'Facebook', url: 'https://www.facebook.com/p/Bueno-Valdivia-Arquitectos-100063503113082/' }],
 };
