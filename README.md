@@ -86,7 +86,7 @@ Sobre las fotos:
 
 Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. No queda en el sitio ninguna foto que no venga de esa entrega: las que no venían (el hero `00` a `02`, dos de Casa en Los Muermos, una de Centro de Diálisis Pudahuel Sur y dos de Colegio Ecole Noel) se quitaron, y el hero quedó con 3 láminas.
 
-**Cuidado: `pnpm importar` deshace ese reemplazo.** El importador reescribe las fotos de cada obra (y del hero) desde la entrega del cliente. Para cambiar solo datos de una obra, editar su `index.yaml` y su manifiesto a mano, o importar sabiendo que habrá que volver a copiar las fotos del Rescatador.
+**`pnpm importar` ya no toca las fotos.** Por omisión solo reescribe los `index.yaml` desde los manifiestos, y no necesita la entrega del cliente. **`pnpm importar --fotos` sí deshace el reemplazo**: trae las fotos de la entrega del cliente, sin rescatar. Úsalo solo si se decide volver a empezar desde esa entrega.
 
 ## Importar obras desde la entrega del cliente
 
@@ -103,13 +103,17 @@ Lo que no viene de la carpeta está en el repositorio:
 - `scripts/portada.json`: `origen` (la carpeta del hero) y `fotos`, que dice de qué obra es cada foto (`"03.webp": "casa-san-cristobal"`). La obra da el texto alternativo de la lámina. Una obra puede tener varias fotos en el hero.
 
 ```sh
-pnpm importar                              # todas las obras y el hero
-pnpm importar casa-santo-domingo           # solo una obra
-pnpm importar portada                      # solo el hero
-pnpm importar --entrega /ruta/a/la/entrega # si la entrega está en otro lugar
+pnpm importar                                      # solo datos: reescribe los index.yaml, ninguna foto cambia
+pnpm importar casa-santo-domingo                   # solo datos de una obra
+pnpm importar --fotos                              # trae las fotos de la entrega del cliente (deshace las rescatadas)
+pnpm importar --fotos casa-santo-domingo           # las fotos de una sola obra
+pnpm importar --fotos portada                      # solo el hero
+pnpm importar --fotos --entrega /ruta/a/la/entrega # si la entrega está en otro lugar
 ```
 
-El script renombra las fotos a `foto-01`, `foto-02`… (en el orden del cliente, sin huecos), las reduce a 2000 px de lado mayor (sin ampliar) y reescribe la carpeta de la obra. Las del hero las guarda en `src/assets/portada/NN-<slug>.webp`, hasta 2880 px. Falla, nombrando el archivo, si una foto no sigue el patrón `NN.webp`, si un número se repite, si una foto del hero no tiene obra o si nombra una obra que no existe. Para cambiar el orden de las fotos, el cliente renombra en su carpeta y se vuelve a importar. Los originales y los `.DS_Store` no se guardan en el repositorio.
+Sin `--fotos`, la portada de cada obra es la primera foto que ya tiene en `src/content/obras/<slug>/`, y falla si una obra con `origen` no tiene fotos. La revisión de repetidas (abajo) solo corre con `--fotos`, porque compara las fotos de la entrega.
+
+Con `--fotos`, el script renombra las fotos a `foto-01`, `foto-02`… (en el orden del cliente, sin huecos), las reduce a 2000 px de lado mayor (sin ampliar) y reescribe la carpeta de la obra. Las del hero las guarda en `src/assets/portada/NN-<slug>.webp`, hasta 2880 px. Falla, nombrando el archivo, si una foto no sigue el patrón `NN.webp`, si un número se repite, si una foto del hero no tiene obra o si nombra una obra que no existe. Para cambiar el orden de las fotos, el cliente renombra en su carpeta y se vuelve a importar. Los originales y los `.DS_Store` no se guardan en el repositorio.
 
 **Fotos repetidas.** Antes de importar, el script compara todas las fotos de obra de la entrega por su contenido (una huella perceptual), aunque tengan otro nombre o tamaño, y falla listando cada par repetido. Si las dos fotos son de la misma obra, se declara el par en su manifiesto, `"repetidas": [["00.webp", "07.webp"]]`, y queda una sola: la de mayor resolución, en la posición del número menor. Una repetida entre obras distintas no se puede declarar: se corrige en la entrega. En el cierre se declararon tres: Foresta de Zapallar (`00`/`07` y `03`/`04`) y Casa en Marbella (`00`/`01`).
 

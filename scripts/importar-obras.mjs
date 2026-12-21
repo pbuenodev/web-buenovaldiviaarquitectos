@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Importa la entrega del cliente («webPabloBueno-fotografiasCierre») a src/content/obras/<slug>/ y a src/assets/portada/.
-// Uso: node scripts/importar-obras.mjs [--entrega <carpeta>] [--destino <carpeta>] [--manifiestos <carpeta>]
+// Uso: node scripts/importar-obras.mjs [--fotos] [--entrega <carpeta>] [--destino <carpeta>] [--manifiestos <carpeta>]
 //        [--portada <manifiesto>] [--destino-portada <carpeta>] [slug ... | portada]
+// Sin --fotos solo se reescriben los index.yaml desde los manifiestos: ninguna foto cambia y no hace falta la entrega.
+// Las fotos del sitio son las rescatadas (ver README, «Origen de las fotos»); --fotos las reemplaza por las del cliente.
 // Cada obra tiene un manifiesto scripts/obras/<slug>.json que dice de qué carpeta de la entrega salen sus fotos
 // (`origen`) y su posición (`orden`). Dentro de la carpeta, las fotos se llaman 00.webp, 01.webp…: el número
 // fija el orden en la ficha (salvo que el manifiesto dé otra `secuencia`) y la primera es la portada. Un álbum sin
@@ -30,11 +32,13 @@ function leerArgumentos(argv) {
     manifiestos: join(RAIZ, 'scripts/obras'),
     portada: join(RAIZ, 'scripts/portada.json'),
     destinoPortada: join(RAIZ, 'src/assets/portada'),
+    fotos: false,
     slugs: [],
   };
   const banderas = { '--entrega': 'entrega', '--destino': 'destino', '--manifiestos': 'manifiestos', '--portada': 'portada', '--destino-portada': 'destinoPortada' };
   for (let i = 0; i < argv.length; i++) {
     if (banderas[argv[i]]) opciones[banderas[argv[i]]] = resolve(argv[++i] ?? '');
+    else if (argv[i] === '--fotos') opciones.fotos = true;
     else opciones.slugs.push(argv[i]);
   }
   return opciones;
@@ -194,9 +198,30 @@ function yamlObra(m, portada) {
   return lineas.join('\n') + '\n';
 }
 
-export async function importarObra(slug, { entrega, destino, manifiestos }) {
+/** Fotos que la obra ya tiene en el sitio (foto-01.webp…), en orden. */
+async function fotosEnSitio(carpeta) {
+  if (!(await existe(carpeta))) return [];
+  return (await readdir(carpeta)).filter((n) => /^foto-\d+\.webp$/.test(n)).sort();
+}
+
+/**
+ * Sin `fotos`, solo reescribe el index.yaml: la portada es la primera foto que la obra ya tiene, y ninguna foto se
+ * toca. Con `fotos: true`, además reemplaza las fotos por las de la entrega del cliente.
+ */
+export async function importarObra(slug, { entrega, destino, manifiestos, fotos: conFotos = false }) {
   const m = await leerManifiesto(slug, manifiestos);
   const carpeta = join(destino, slug);
+
+  if (!conFotos) {
+    const enSitio = await fotosEnSitio(carpeta);
+    if (m.origen !== undefined && !enSitio.length) {
+      throw new Error(`${slug}: no tiene fotos en ${carpeta}; para traerlas de la entrega usa --fotos`);
+    }
+    await mkdir(carpeta, { recursive: true });
+    const portada = m.origen === undefined ? undefined : basename(enSitio[0], '.webp');
+    await writeFile(join(carpeta, 'index.yaml'), yamlObra(m, portada));
+    return { slug, fotos: enSitio.length };
+  }
 
   // Álbum sin fotos propias: solo sus datos; las fotos viejas de la carpeta se borran.
   if (m.origen === undefined) {
@@ -252,17 +277,22 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const todas = (await readdir(opciones.manifiestos)).filter((n) => n.endsWith('.json')).map((n) => basename(n, '.json')).sort();
   const pedidas = opciones.slugs.length ? opciones.slugs : [...todas, 'portada'];
   let fallos = 0;
-  try {
-    // Siempre sobre toda la entrega: una obra importada sola tampoco puede repetir la foto de otra.
-    await revisarRepetidas(todas, opciones);
-    console.log(`✓ sin fotos repetidas en ${todas.length} obras`);
-  } catch (error) {
-    console.error(`✗ ${error.message}`);
-    process.exit(1);
+  if (opciones.fotos) {
+    try {
+      // Siempre sobre toda la entrega: una obra importada sola tampoco puede repetir la foto de otra.
+      await revisarRepetidas(todas, opciones);
+      console.log(`✓ sin fotos repetidas en ${todas.length} obras`);
+    } catch (error) {
+      console.error(`✗ ${error.message}`);
+      process.exit(1);
+    }
+  } else {
+    console.log('Solo datos (index.yaml): las fotos no se tocan. Para traerlas de la entrega del cliente, usa --fotos.');
   }
   for (const pedida of pedidas) {
     try {
-      if (pedida === 'portada') console.log(`✓ portada: ${(await importarPortada(opciones)).fotos} fotos`);
+      if (pedida === 'portada' && !opciones.fotos) console.log('– portada: sin cambios (sus fotos solo se importan con --fotos)');
+      else if (pedida === 'portada') console.log(`✓ portada: ${(await importarPortada(opciones)).fotos} fotos`);
       else console.log(`✓ ${pedida}: ${(await importarObra(pedida, opciones)).fotos} fotos`);
     } catch (error) {
       fallos++;
