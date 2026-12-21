@@ -59,6 +59,7 @@ async function leerManifiesto(slug, manifiestos) {
   }
   if (!Number.isInteger(m.orden)) throw new Error(`${slug}: "orden" debe ser un entero`);
   if (m.texto !== undefined && (typeof m.texto !== 'string' || !m.texto.trim())) throw new Error(`${slug}: "texto" está vacío`);
+  if (m.portada !== undefined && m.origen === undefined) throw new Error(`${slug}: "portada" no sirve en un álbum sin fotos propias (usa "portadaDe")`);
   return m;
 }
 
@@ -183,6 +184,17 @@ const convertir = (ruta, lado, salida) =>
     .webp({ quality: CALIDAD_WEBP })
     .toFile(salida);
 
+/**
+ * Portada de la obra: la que elige su manifiesto (`portada`, p. ej. "foto-09") o, si no elige, la primera foto.
+ * Falla nombrando la obra y el archivo si la elegida no está entre sus fotos.
+ */
+function elegirPortada(slug, m, archivos) {
+  const nombres = archivos.map((a) => basename(a, '.webp'));
+  if (m.portada === undefined) return nombres[0];
+  if (!nombres.includes(m.portada)) throw new Error(`${slug}: la portada "${m.portada}" no está entre sus fotos`);
+  return m.portada;
+}
+
 function yamlObra(m, portada) {
   const pendiente = (campo) => (m.pendientes?.includes(campo) ? ' # PREGUNTA ABIERTA' : '');
   const lineas = [
@@ -218,7 +230,7 @@ export async function importarObra(slug, { entrega, destino, manifiestos, fotos:
       throw new Error(`${slug}: no tiene fotos en ${carpeta}; para traerlas de la entrega usa --fotos`);
     }
     await mkdir(carpeta, { recursive: true });
-    const portada = m.origen === undefined ? undefined : basename(enSitio[0], '.webp');
+    const portada = m.origen === undefined ? undefined : elegirPortada(slug, m, enSitio);
     await writeFile(join(carpeta, 'index.yaml'), yamlObra(m, portada));
     return { slug, fotos: enSitio.length };
   }
@@ -235,18 +247,20 @@ export async function importarObra(slug, { entrega, destino, manifiestos, fotos:
   const fotos = aplicarSecuencia(slug, enCarpeta, await quitarRepetidas(slug, [...enCarpeta], m.repetidas), m.secuencia);
   if (!fotos.length) throw new Error(`${slug}: la carpeta ${m.origen} no tiene fotos`);
 
-  await rm(carpeta, { recursive: true, force: true });
-  await mkdir(carpeta, { recursive: true });
-
   const ancho = Math.max(2, String(fotos.length).length);
   const archivos = fotos.map((_, i) => `foto-${String(i + 1).padStart(ancho, '0')}.webp`);
+  // Antes de borrar nada: la portada elegida debe existir entre las fotos que quedarán.
+  const portada = elegirPortada(slug, m, archivos);
+
+  await rm(carpeta, { recursive: true, force: true });
+  await mkdir(carpeta, { recursive: true });
   for (const [i, f] of fotos.entries()) {
     // Tras quitar una repetida, la foto puede venir de otro archivo: la reescalada se busca por ese archivo.
     const ruta = await fuente(entrega, m.origen, { nombre: basename(f.ruta), ruta: f.ruta });
     await convertir(ruta, LADO_MAXIMO, join(carpeta, archivos[i]));
   }
 
-  await writeFile(join(carpeta, 'index.yaml'), yamlObra(m, basename(archivos[0], '.webp')));
+  await writeFile(join(carpeta, 'index.yaml'), yamlObra(m, portada));
   return { slug, fotos: fotos.length };
 }
 

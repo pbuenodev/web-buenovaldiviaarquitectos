@@ -242,6 +242,45 @@ describe('fotos repetidas', () => {
   });
 });
 
+describe('portada elegida en el manifiesto', () => {
+  const destino = () => join(opciones.destino, 'casa-prueba');
+
+  it('con --fotos escribe la portada elegida', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
+    await crear('02.webp');
+    await manifiesto('casa-prueba', { portada: 'foto-02' });
+    await importarObra('casa-prueba', opciones);
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-02\n');
+  });
+
+  it('sin --fotos conserva la portada elegida', async () => {
+    await mkdir(destino(), { recursive: true });
+    for (const n of ['foto-01.webp', 'foto-02.webp']) await writeFile(join(destino(), n), await foto(200, 150));
+    await manifiesto('casa-prueba', { portada: 'foto-02' });
+    await importarObra('casa-prueba', { ...opciones, fotos: false });
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-02\n');
+  });
+
+  it('falla nombrando la obra y el archivo si la portada elegida no existe, sin borrar nada', async () => {
+    await mkdir(destino(), { recursive: true });
+    await writeFile(join(destino(), 'foto-01.webp'), await foto(200, 150));
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { portada: 'foto-30' });
+    await expect(importarObra('casa-prueba', { ...opciones, fotos: false })).rejects.toThrow(/casa-prueba.*foto-30/);
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/casa-prueba.*foto-30/);
+    expect(await readdir(destino())).toEqual(['foto-01.webp']);
+  });
+
+  it('sin el campo, la portada es la primera foto', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
+    await manifiesto();
+    await importarObra('casa-prueba', opciones);
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-01\n');
+  });
+});
+
 describe('importarObra sin --fotos (solo datos)', () => {
   const destino = () => join(opciones.destino, 'casa-prueba');
 

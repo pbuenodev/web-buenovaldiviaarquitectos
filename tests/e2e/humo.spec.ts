@@ -48,6 +48,23 @@ async function sinDesbordeHorizontal(page: Page) {
 }
 
 test.describe('inicio', () => {
+  test('las obras con portada elegida la muestran en su tarjeta', async ({ page }) => {
+    // Elegidas por el usuario (diciembre de 2026); el Lote 3 está en el álbum del condominio.
+    const archivoDe = (tarjeta: ReturnType<Page['locator']>) =>
+      tarjeta.locator('img').getAttribute('src').then((src) => src!.split('/').pop()!.split('.')[0]);
+    await page.goto('/');
+    for (const [slug, foto] of [
+      ['casa-santo-domingo', 'foto-02'],
+      ['casa-foresta-zapallar', 'foto-10'],
+      ['oficinas-urbana-la-serena', 'foto-02'],
+    ]) {
+      expect(await archivoDe(page.locator(`.grilla a[href="/obras/${slug}/"]`)), slug).toBe(foto);
+    }
+    await page.goto(`/obras/${PRIMERA_OBRA.slug}/`);
+    const lote3 = page.getByRole('region', { name: REGION_ALBUM }).locator('a[href="/obras/bosque-golf-lote-3/"]');
+    expect(await archivoDe(lote3), 'bosque-golf-lote-3').toBe('foto-09');
+  });
+
   test('muestra la portada con el nombre de la oficina y la grilla completa', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(NOMBRE_OFICINA);
