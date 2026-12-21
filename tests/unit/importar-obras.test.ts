@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { importarObra, importarPortada, revisarRepetidas } from '../../scripts/importar-obras.mjs';
+import { importarObra, revisarRepetidas } from '../../scripts/importar-obras.mjs';
 
 let base: string;
-let opciones: { entrega: string; destino: string; manifiestos: string; portada: string; destinoPortada: string; fotos: boolean };
+let opciones: { entrega: string; destino: string; manifiestos: string; fotos: boolean };
 
 const ORIGEN = 'Casa de Prueba';
 const carpeta = () => join(opciones.entrega, ORIGEN);
@@ -54,8 +54,6 @@ beforeEach(async () => {
     entrega: join(base, 'entrega'),
     destino: join(base, 'destino'),
     manifiestos: join(base, 'manifiestos'),
-    portada: join(base, 'portada.json'),
-    destinoPortada: join(base, 'assets-portada'),
     // Las pruebas de siempre traen las fotos de la entrega; las de «solo datos» lo apagan.
     fotos: true,
   };
@@ -318,52 +316,5 @@ describe('importarObra sin --fotos (solo datos)', () => {
 
     expect((await readdir(carpetaAlbum)).sort()).toEqual(['index.yaml', 'nota.txt']);
     expect(await readFile(join(carpetaAlbum, 'index.yaml'), 'utf8')).toContain('portadaDe: fotos-generales\n');
-  });
-});
-
-describe('importarPortada', () => {
-  const PORTADA = '00 PARA LA PORTADA';
-  const dirPortada = () => join(opciones.entrega, PORTADA);
-  const declarar = (fotos: Record<string, string>) =>
-    writeFile(opciones.portada, JSON.stringify({ origen: PORTADA, fotos }));
-
-  beforeEach(async () => {
-    await manifiesto();
-    await manifiesto('otra-casa', { origen: 'Otra Casa' });
-  });
-
-  it('escribe NN-<slug>.webp en orden, con hasta 2880 px y aceptando dos fotos de una obra', async () => {
-    await crear('00.webp', 4032, 3024, 1, dirPortada());
-    await crear('01.webp', 3024, 4032, 2, dirPortada());
-    await crear('02.webp', 1000, 750, 3, dirPortada());
-    await crear('02.webp', 2880, 2160, 3, join(opciones.entrega, 'reescaladas', PORTADA));
-    await declarar({ '00.webp': 'casa-prueba', '01.webp': 'otra-casa', '02.webp': 'otra-casa' });
-    await mkdir(opciones.destinoPortada, { recursive: true });
-    await writeFile(join(opciones.destinoPortada, '09-vieja.webp'), 'x');
-    await importarPortada(opciones);
-
-    expect((await readdir(opciones.destinoPortada)).sort()).toEqual(['00-casa-prueba.webp', '01-otra-casa.webp', '02-otra-casa.webp']);
-    expect(await medidas(join(opciones.destinoPortada, '00-casa-prueba.webp'))).toEqual([2880, 2160]);
-    expect(await medidas(join(opciones.destinoPortada, '01-otra-casa.webp'))).toEqual([2160, 2880]);
-    expect(await medidas(join(opciones.destinoPortada, '02-otra-casa.webp'))).toEqual([2880, 2160]);
-  });
-
-  it('falla si una foto de la carpeta no tiene obra', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await crear('01.webp', 1200, 800, 2, dirPortada());
-    await declarar({ '00.webp': 'casa-prueba' });
-    await expect(importarPortada(opciones)).rejects.toThrow('01.webp no tiene obra');
-  });
-
-  it('falla si una foto declarada no existe', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await declarar({ '00.webp': 'casa-prueba', '03.webp': 'casa-prueba' });
-    await expect(importarPortada(opciones)).rejects.toThrow('no existe 00 PARA LA PORTADA/03.webp');
-  });
-
-  it('falla si la obra no existe', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await declarar({ '00.webp': 'casa-inventada' });
-    await expect(importarPortada(opciones)).rejects.toThrow('"casa-inventada", que no existe');
   });
 });

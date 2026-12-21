@@ -136,7 +136,7 @@ export function obraSiguiente<I>(obras: Obra<I>[], slug: string): Obra<I> {
  */
 export function laminasPortada<I>(fotos: FotoObra<I>[], obras: Obra<I>[]): Lamina<I>[] {
   if (fotos.length === 0) {
-    throw new Error('La portada no tiene fotografías: src/assets/portada/ está vacía (ejecuta `pnpm importar portada`).');
+    throw new Error('La portada no tiene fotografías: src/assets/portada/ está vacía (copia allí fotos del catálogo como NN-<slug>.webp; ver README).');
   }
   return [...fotos]
     .sort((a, b) => a.archivo.localeCompare(b.archivo, 'es', { numeric: true }))

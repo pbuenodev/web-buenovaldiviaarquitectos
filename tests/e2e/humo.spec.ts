@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 // Prueba de humo del sitio construido. Se ejecuta en teléfono (390 px) y escritorio (1440 px).
 // Los nombres y cantidades corresponden a las obras cargadas en `src/content/obras/`.
@@ -18,12 +19,14 @@ const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos ge
 const LA_SERENA = { slug: 'oficinas-urbana-la-serena', fotos: 10 };
 const ALBUM = [...LOTES, FOTOS_GENERALES];
 const REGION_ALBUM = `Obras de ${PRIMERA_OBRA.nombre}`;
-// Fotos de la portada, en su orden, por el nombre de su obra (su texto alternativo). Elegidas por el cliente;
-// quedan solo las que vienen en la entrega de fotografías rescatadas.
+// Fotos de la portada, en su orden, por el nombre de su obra (su texto alternativo). Elegidas en diciembre de 2026
+// entre las fotos del catálogo.
 const PORTADA = [
+  'Bosque Golf, El Condominio',
+  'Bosque Golf, Lote 4',
   'Casa en El San Cristóbal',
-  'Edificio Panamericana',
-  'Edificio Panamericana',
+  'Colegio Jean Jacques',
+  'Laboratorios Tecnolab',
 ];
 const LAMINAS = PORTADA.length;
 const LAMINA_1 = PORTADA[0]!;
@@ -34,6 +37,29 @@ const WHATSAPP = 'https://wa.me/56999794109';
 const CORREO = 'buenovaldivia@gmail.com';
 
 const laminaActiva = (page: Page) => page.locator('[data-lamina][data-activa] img');
+/** Deja visible solo la lámina `i`, con su foto cargada aunque estuviera aplazada. */
+const mostrarLamina = async (page: Page, i: number) => {
+  await page.evaluate((i) => {
+    document.querySelectorAll<HTMLElement>('[data-lamina]').forEach((l, j) => {
+      l.style.transition = 'none'; // sin fundido: la lámina queda visible al instante
+      l.toggleAttribute('data-activa', j === i);
+      l.querySelectorAll('[data-srcset]').forEach((f) => f.setAttribute('srcset', f.getAttribute('data-srcset')!));
+      l.querySelectorAll('[data-src]').forEach((f) => f.setAttribute('src', f.getAttribute('data-src')!));
+    });
+  }, i);
+  // Descargada, decodificada y pintada (dos cuadros) antes de mirar la pantalla.
+  await page.evaluate(async (i) => {
+    const img = document.querySelectorAll<HTMLImageElement>('[data-lamina] img')[i]!;
+    img.loading = 'eager';
+    await img.decode();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }, i);
+};
+/** Luminancia relativa (WCAG) de un color sRGB de 0 a 255. */
+const luminancia = (r: number, g: number, b: number) => {
+  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+};
 const lamina = (page: Page, i: number) => page.locator('[data-lamina]').nth(i);
 const menu = (page: Page) => page.locator('#menu');
 const abrirMenu = (page: Page) => page.getByRole('button', { name: 'Menú' }).click();
@@ -153,28 +179,52 @@ test.describe('inicio', () => {
     await expect(laminaActiva(page)).toHaveAttribute('alt', LAMINA_1);
   });
 
-  test('cada foto de la portada se ve completa, sin recortes ni acercamiento', async ({ page }) => {
+  test('cada foto de la portada cubre toda la portada, sin deformarse ni acercarse', async ({ page }) => {
     await page.clock.install();
     await page.goto('/');
     const portada = (await page.locator('[data-portada]').boundingBox())!;
     for (let i = 0; i < LAMINAS; i++) {
       const img = lamina(page, i).locator('img');
-      await expect(img).toHaveCSS('object-fit', 'contain');
+      // cover recorta sin deformar: la caja del img es la portada entera y la foto se escala por igual en ambos ejes.
+      await expect(img).toHaveCSS('object-fit', 'cover');
       await expect(img).toHaveCSS('transform', 'none');
       await expect(img).toHaveCSS('animation-name', 'none');
-      // La foto pintada (no la caja del img) cabe entera en la portada.
-      const pintada = await img.evaluate((e: HTMLImageElement) => {
-        const caja = e.getBoundingClientRect();
-        const escala = Math.min(caja.width / e.naturalWidth, caja.height / e.naturalHeight);
-        return { ancho: e.naturalWidth * escala, alto: e.naturalHeight * escala, natural: e.naturalWidth };
-      });
-      if (pintada.natural === 0) continue; // aún aplazada: se revisa cuando le toque
-      expect(pintada.ancho).toBeLessThanOrEqual(portada.width + 1);
-      expect(pintada.alto).toBeLessThanOrEqual(portada.height + 1);
-      // Llena al menos uno de los dos lados: completa, pero sin achicarse de más.
-      expect(Math.max(pintada.ancho / portada.width, pintada.alto / portada.height)).toBeGreaterThan(0.99);
+      const caja = (await img.boundingBox())!;
+      expect(Math.abs(caja.x - portada.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(caja.y - portada.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(caja.width - portada.width)).toBeLessThanOrEqual(1);
+      expect(Math.abs(caja.height - portada.height)).toBeLessThanOrEqual(1);
     }
     await sinDesbordeHorizontal(page);
+  });
+
+  test('cada foto de la portada conserva su zona al recortarse', async ({ page }) => {
+    await page.goto('/');
+    // Lote 4 conserva su lado izquierdo (src/config/portada.ts); Tecnolab, sin entrada, el centro.
+    await expect(lamina(page, 1).locator('img')).toHaveCSS('object-position', '18% 50%');
+    await expect(lamina(page, 4).locator('img')).toHaveCSS('object-position', '50% 50%');
+  });
+
+  test('los integrantes se leen sobre cada foto de la portada (contraste 4,5:1)', async ({ page }) => {
+    await page.goto('/');
+    const integrantes = page.locator('[data-portada] .integrantes');
+    const [r, g, b] = (await integrantes.evaluate((e) => getComputedStyle(e).color)).match(/\d+/g)!.map(Number);
+    const texto = luminancia(r!, g!, b!);
+    const zona = (await integrantes.boundingBox())!;
+    for (let i = 0; i < LAMINAS; i++) {
+      await mostrarLamina(page, i);
+      // Se mide el fondo sin el texto: el 2 % más claro de lo que queda detrás de los integrantes.
+      await integrantes.evaluate((e) => (e.style.visibility = 'hidden'));
+      const { data, info } = await sharp(await page.screenshot({ clip: zona, animations: 'disabled' }))
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      await integrantes.evaluate((e) => (e.style.visibility = ''));
+      const fondos: number[] = [];
+      for (let p = 0; p < data.length; p += info.channels) fondos.push(luminancia(data[p]!, data[p + 1]!, data[p + 2]!));
+      fondos.sort((a, b) => a - b);
+      const fondo = fondos[Math.floor(fondos.length * 0.98)]!;
+      expect((texto + 0.05) / (fondo + 0.05), PORTADA[i]).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   test('el nombre y los integrantes no se mueven al cambiar de foto', async ({ page }) => {
@@ -258,7 +308,7 @@ test.describe('inicio', () => {
     const page = await contexto.newPage();
     await page.goto('/');
     await expect(laminaActiva(page)).toHaveAttribute('src', /\.webp$/);
-    await expect(laminaActiva(page), 'la foto queda fija y completa').toHaveCSS('object-fit', 'contain');
+    await expect(laminaActiva(page), 'la foto queda fija y cubre la portada').toHaveCSS('object-fit', 'cover');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(tarjetasVisibles(page)).toHaveCount(OBRAS);
     await expect(page.locator('[data-filtros]')).toHaveCSS('visibility', 'hidden');

@@ -1,6 +1,6 @@
 # Web Bueno Valdivia Arquitectos
 
-Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos completas, sin recorte, que cambian solas cada 5 segundos, bajo una cabecera con menú), la presentación «Quiénes somos» y la grilla de obras, una ficha por obra y el contacto por WhatsApp en el pie.
+Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático hecho con [Astro](https://astro.build): una página de inicio con un hero a pantalla completa (fotos que cubren la pantalla, recortadas sin deformarse, que cambian solas cada 5 segundos, bajo una cabecera con menú), la presentación «Quiénes somos» y la grilla de obras, una ficha por obra y el contacto por WhatsApp en el pie.
 
 ## Requisitos
 
@@ -24,7 +24,7 @@ Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático he
 | `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 300 KB (400 KB las de más de 1600 px, que son las del hero) |
 | `pnpm verificar` | Todo lo anterior en orden: tipos, pruebas, build, peso de imágenes y navegador |
 
-El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 264 fotos de obra y 3 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
+El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 264 fotos de obra y 5 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
 
 ## Estructura
 
@@ -34,7 +34,8 @@ scripts/                 importar-obras, reescalar-imagenes y verificar-imagenes
 tools/                   herramientas descargadas (Real-ESRGAN); no se versiona
 src/
   assets/logo/           variantes del logo (original.svg es la fuente)
-  assets/portada/        fotos del hero, NN-<slug>.webp (ver «Origen de las fotos»)
+  assets/portada/        fotos del hero, NN-<slug>.webp (ver «Portada del inicio»)
+  config/portada.ts      zona de cada foto del hero que se conserva al recortarla
   content/obras/<slug>/  una carpeta por obra: index.yaml y sus fotos
   content.config.ts      esquema que valida cada index.yaml
   config/site.ts         nombre, WhatsApp, mensajes y redes
@@ -77,14 +78,26 @@ Para quitar una obra, borrar su carpeta.
 
 Sobre las fotos:
 
-- Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que se conservan hasta **2880 px** y el sitio sirve hasta **2560 px**. Para ellas conviene una foto de al menos 2560 px de ancho (ver «Reescalar fotos»). Los originales sin comprimir se guardan fuera del repositorio.
+- Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que pueden tener hasta **2880 px** y el sitio sirve hasta **2560 px**. Hoy cuatro de las cinco son copias de fotos de obra, de unos 1900 px; para más nitidez en pantallas grandes conviene una de al menos 2560 px de ancho (ver «Reescalar fotos»). Los originales sin comprimir se guardan fuera del repositorio.
 - Las fotos verticales y las de menos de 900 px de ancho se muestran más angostas y centradas en la ficha, sin ampliarse.
 - Si `pnpm verificar:imagenes` falla, bajar la calidad AVIF en `src/components/Foto.astro` (hoy 50).
 - `pnpm test` falla, nombrando el archivo, si una foto de origen lleva metadatos (EXIF o XMP, que pueden traer la ubicación) o pasa su lado mayor: 2000 px en las obras y 2880 px en el hero. Lo revisa venga la foto de donde venga, porque no todas pasan por `pnpm importar`.
 
 ## Origen de las fotos
 
-Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. No queda en el sitio ninguna foto que no venga de esa entrega: las que no venían (el hero `00` a `02`, dos de Casa en Los Muermos, una de Centro de Diálisis Pudahuel Sur y dos de Colegio Ecole Noel) se quitaron, y el hero quedó con 3 láminas.
+Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el proyecto aparte RescatadorDeImagenes (`/home/nrp/Proyectos/RescatadorDeImagenes/entrega/`): resolución rescatada, luz y color, encuadre, limpieza y nitidez, cada etapa aprobada. Se copiaron tal cual sobre las del sitio, con el mismo nombre, según su `entrega.csv`, sin volver a comprimirlas. No queda en el sitio ninguna foto que no venga de esa entrega: las que no venían (el hero `00` a `02`, dos de Casa en Los Muermos, una de Centro de Diálisis Pudahuel Sur y dos de Colegio Ecole Noel) se quitaron. En la misma fecha se rehízo el hero con fotos del catálogo (ver «Portada del inicio»).
+
+## Portada del inicio
+
+El hero muestra las fotos de `src/assets/portada/`, en el orden de su nombre, `NN-<slug>.webp`: el número da el orden y `<slug>` la obra, cuyo nombre es el texto alternativo. Cada foto cubre toda la portada, recortada sin deformarse. Desde diciembre de 2026 son cinco láminas de cuatro proyectos, copiadas byte a byte del catálogo: la aérea de Bosque Golf (`bosque-golf-fotos-generales/foto-01`), Bosque Golf Lote 4 (`foto-02`), Casa en El San Cristóbal (la lámina de 2880 px que ya existía), Colegio Jean Jacques (`foto-02`) y Laboratorios Tecnolab (`foto-03`).
+
+Para cambiar una lámina:
+
+1. Copiar la foto tal cual: `cp src/content/obras/<slug>/foto-NN.webp src/assets/portada/NN-<slug>.webp`. La obra puede ser un lote de un álbum.
+2. Si en un teléfono vertical (390 × 844) la obra queda fuera, indicar en `src/config/portada.ts` qué zona conservar, como `object-position` (p. ej. `'18% 50%'` conserva el lado izquierdo). Sin entrada se conserva el centro.
+3. Actualizar `PORTADA` en `tests/e2e/humo.spec.ts` y revisar el resultado a 390 × 844 y 1440 × 900. La prueba e2e falla si los integrantes no se leen sobre alguna foto (contraste 4,5:1).
+
+El hero no se importa: `pnpm importar portada` falla y remite a esta sección.
 
 **`pnpm importar` ya no toca las fotos.** Por omisión solo reescribe los `index.yaml` desde los manifiestos, y no necesita la entrega del cliente. **`pnpm importar --fotos` sí deshace el reemplazo**: trae las fotos de la entrega del cliente, sin rescatar. Úsalo solo si se decide volver a empezar desde esa entrega.
 
@@ -94,26 +107,24 @@ El cliente entrega una carpeta, `~/Descargas/webPabloBueno-fotografiasCierre` (f
 
 - Cada obra es una carpeta con su nombre (`Casa en El San Cristobal/`). Puede ir dentro de otra (`Bosque Golf - Marbella/Lote 3/`).
 - Dentro, las fotos se llaman `00.webp`, `01.webp`… El número es el orden en la ficha; los huecos (fotos que el cliente descartó) no importan. La primera es la portada de la obra.
-- `00 PARA LA PORTADA/` trae las fotos del hero, en su orden. No se agregan a ninguna ficha.
+- `00 PARA LA PORTADA/` trae las fotos del hero que propuso el cliente. El importador ya no la usa (ver «Portada del inicio»).
 - `reescaladas/<carpeta de origen>/` puede traer una versión ampliada de una foto con el mismo nombre (por ejemplo `reescaladas/00 PARA LA PORTADA/01.webp`); si existe, se usa en su lugar.
 
 Lo que no viene de la carpeta está en el repositorio:
 
 - `scripts/obras/<slug>.json`, uno por obra. El nombre del archivo es el slug (la dirección `/obras/<slug>/`). Campos: `origen` (la carpeta de la obra en la entrega, p. ej. `"Bosque Golf - Marbella/Lote 3"`), `nombre`, `ciudad`, `ubicacion`, `categoria`, `orden` (posición en la grilla, o entre los lotes de un álbum), `pendientes` (los datos aún por confirmar salen marcados con `# PREGUNTA ABIERTA` en el `index.yaml`), `album: "<slug>"` si va dentro del álbum de otra obra, `repetidas` (ver abajo) y, opcionales: `texto` (una o dos frases bajo el título de la ficha: tipo, dirección y superficie; sin él se muestra la ubicación), `secuencia` (los archivos de la carpeta en otro orden que el numérico, p. ej. `["00.webp", "08.webp", "01.webp"]`; debe nombrar todas las fotos de la carpeta, sin renombrar nada en la entrega), `portada` (la foto de portada si no es la primera, con su nombre en el sitio, p. ej. `"foto-09"`; `pnpm importar` la conserva y falla si no existe) y `portadaDe: "<slug>"` en lugar de `origen` para un álbum sin fotos propias, que toma la portada de esa obra interna (así funciona «Bosque Golf, El Condominio», cuyas fotos están en «Fotos generales del condominio»).
-- `scripts/portada.json`: `origen` (la carpeta del hero) y `fotos`, que dice de qué obra es cada foto (`"03.webp": "casa-san-cristobal"`). La obra da el texto alternativo de la lámina. Una obra puede tener varias fotos en el hero.
 
 ```sh
 pnpm importar                                      # solo datos: reescribe los index.yaml, ninguna foto cambia
 pnpm importar casa-santo-domingo                   # solo datos de una obra
 pnpm importar --fotos                              # trae las fotos de la entrega del cliente (deshace las rescatadas)
 pnpm importar --fotos casa-santo-domingo           # las fotos de una sola obra
-pnpm importar --fotos portada                      # solo el hero
 pnpm importar --fotos --entrega /ruta/a/la/entrega # si la entrega está en otro lugar
 ```
 
-Sin `--fotos`, la portada de cada obra es la primera foto que ya tiene en `src/content/obras/<slug>/`, y falla si una obra con `origen` no tiene fotos. La revisión de repetidas (abajo) solo corre con `--fotos`, porque compara las fotos de la entrega.
+Sin `--fotos`, la portada de cada obra es la que elige su manifiesto (`portada`) o, si no elige, la primera foto que ya tiene en `src/content/obras/<slug>/`, y falla si una obra con `origen` no tiene fotos. La revisión de repetidas (abajo) solo corre con `--fotos`, porque compara las fotos de la entrega.
 
-Con `--fotos`, el script renombra las fotos a `foto-01`, `foto-02`… (en el orden del cliente, sin huecos), las reduce a 2000 px de lado mayor (sin ampliar) y reescribe la carpeta de la obra. Las del hero las guarda en `src/assets/portada/NN-<slug>.webp`, hasta 2880 px. Falla, nombrando el archivo, si una foto no sigue el patrón `NN.webp`, si un número se repite, si una foto del hero no tiene obra o si nombra una obra que no existe. Para cambiar el orden de las fotos, el cliente renombra en su carpeta y se vuelve a importar. Los originales y los `.DS_Store` no se guardan en el repositorio.
+Con `--fotos`, el script renombra las fotos a `foto-01`, `foto-02`… (en el orden del cliente, sin huecos), las reduce a 2000 px de lado mayor (sin ampliar) y reescribe la carpeta de la obra. Falla, nombrando el archivo, si una foto no sigue el patrón `NN.webp`, si un número se repite o si la `portada` elegida no queda entre las fotos. Para cambiar el orden de las fotos, el cliente renombra en su carpeta y se vuelve a importar. Los originales y los `.DS_Store` no se guardan en el repositorio.
 
 **Fotos repetidas.** Antes de importar, el script compara todas las fotos de obra de la entrega por su contenido (una huella perceptual), aunque tengan otro nombre o tamaño, y falla listando cada par repetido. Si las dos fotos son de la misma obra, se declara el par en su manifiesto, `"repetidas": [["00.webp", "07.webp"]]`, y queda una sola: la de mayor resolución, en la posición del número menor. Una repetida entre obras distintas no se puede declarar: se corrige en la entrega. En el cierre se declararon tres: Foresta de Zapallar (`00`/`07` y `03`/`04`) y Casa en Marbella (`00`/`01`).
 

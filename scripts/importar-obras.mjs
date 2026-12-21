@@ -1,15 +1,14 @@
 #!/usr/bin/env node
-// Importa la entrega del cliente («webPabloBueno-fotografiasCierre») a src/content/obras/<slug>/ y a src/assets/portada/.
-// Uso: node scripts/importar-obras.mjs [--fotos] [--entrega <carpeta>] [--destino <carpeta>] [--manifiestos <carpeta>]
-//        [--portada <manifiesto>] [--destino-portada <carpeta>] [slug ... | portada]
+// Importa la entrega del cliente («webPabloBueno-fotografiasCierre») a src/content/obras/<slug>/.
+// Uso: node scripts/importar-obras.mjs [--fotos] [--entrega <carpeta>] [--destino <carpeta>] [--manifiestos <carpeta>] [slug ...]
 // Sin --fotos solo se reescriben los index.yaml desde los manifiestos: ninguna foto cambia y no hace falta la entrega.
 // Las fotos del sitio son las rescatadas (ver README, «Origen de las fotos»); --fotos las reemplaza por las del cliente.
 // Cada obra tiene un manifiesto scripts/obras/<slug>.json que dice de qué carpeta de la entrega salen sus fotos
 // (`origen`) y su posición (`orden`). Dentro de la carpeta, las fotos se llaman 00.webp, 01.webp…: el número
 // fija el orden en la ficha (salvo que el manifiesto dé otra `secuencia`) y la primera es la portada. Un álbum sin
-// fotos propias no lleva `origen` y toma la portada de una obra interna (`portadaDe`). scripts/portada.json dice qué fotos forman el hero y
-// de qué obra es cada una. Antes de importar se buscan fotos repetidas en toda la entrega. Sin argumentos,
-// importa todas las obras y el hero.
+// fotos propias no lleva `origen` y toma la portada de una obra interna (`portadaDe`). Con --fotos, antes de importar
+// se buscan fotos repetidas en toda la entrega. Sin argumentos, importa todas las obras. El hero del inicio no se
+// importa: se arma copiando fotos del catálogo a src/assets/portada/ (ver README).
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,8 +16,6 @@ import sharp from 'sharp';
 
 const RAIZ = fileURLToPath(new URL('../', import.meta.url));
 const LADO_MAXIMO = 2000;
-// Las fotos del hero se ven a pantalla completa (hasta 2560 px de ancho en el sitio), así que conservan más resolución.
-const LADO_MAXIMO_PORTADA = 2880;
 const CALIDAD_WEBP = 85;
 // Distancia de Hamming máxima entre huellas para considerar dos fotos la misma imagen. En la entrega del cierre,
 // las repetidas reales dieron 0 y las fotos distintas más parecidas, 12 o más.
@@ -30,12 +27,10 @@ function leerArgumentos(argv) {
     entrega: join(process.env.HOME ?? '', 'Descargas/webPabloBueno-fotografiasCierre'),
     destino: join(RAIZ, 'src/content/obras'),
     manifiestos: join(RAIZ, 'scripts/obras'),
-    portada: join(RAIZ, 'scripts/portada.json'),
-    destinoPortada: join(RAIZ, 'src/assets/portada'),
     fotos: false,
     slugs: [],
   };
-  const banderas = { '--entrega': 'entrega', '--destino': 'destino', '--manifiestos': 'manifiestos', '--portada': 'portada', '--destino-portada': 'destinoPortada' };
+  const banderas = { '--entrega': 'entrega', '--destino': 'destino', '--manifiestos': 'manifiestos' };
   for (let i = 0; i < argv.length; i++) {
     if (banderas[argv[i]]) opciones[banderas[argv[i]]] = resolve(argv[++i] ?? '');
     else if (argv[i] === '--fotos') opciones.fotos = true;
@@ -102,7 +97,7 @@ export function distancia(a, b) {
 const mismoPar = (par, a, b) => (par[0] === a && par[1] === b) || (par[0] === b && par[1] === a);
 
 /**
- * Busca fotos repetidas en las carpetas de todas las obras de la entrega (no en la portada).
+ * Busca fotos repetidas en las carpetas de todas las obras de la entrega.
  * Un par dentro de una obra que su manifiesto declara en `repetidas` se acepta; cualquier otro hace fallar.
  */
 export async function revisarRepetidas(slugs, { entrega, manifiestos }) {
@@ -264,32 +259,14 @@ export async function importarObra(slug, { entrega, destino, manifiestos, fotos:
   return { slug, fotos: fotos.length };
 }
 
-/** Escribe las fotos del hero como NN-<slug>.webp: el nombre lleva el orden y la obra (para su texto alternativo). */
-export async function importarPortada({ entrega, manifiestos, portada, destinoPortada }) {
-  const m = JSON.parse(await readFile(portada, 'utf8'));
-  if (!m.origen || !m.fotos) throw new Error('portada: el manifiesto necesita "origen" y "fotos"');
-  const fotos = await listarFotos(join(entrega, m.origen), 'portada');
-  const sinDeclarar = fotos.filter((f) => !m.fotos[f.nombre]);
-  if (sinDeclarar.length) throw new Error(`portada: ${sinDeclarar.map((f) => f.nombre).join(', ')} no tiene obra en el manifiesto`);
-  for (const [nombre, slug] of Object.entries(m.fotos)) {
-    if (!fotos.some((f) => f.nombre === nombre)) throw new Error(`portada: no existe ${join(m.origen, nombre)}`);
-    if (!(await existe(join(manifiestos, `${slug}.json`)))) throw new Error(`portada: ${nombre} nombra la obra "${slug}", que no existe`);
-  }
-  if (!fotos.length) throw new Error('portada: la carpeta no tiene fotos');
-
-  await rm(destinoPortada, { recursive: true, force: true });
-  await mkdir(destinoPortada, { recursive: true });
-  for (const f of fotos) {
-    const salida = `${String(f.numero).padStart(2, '0')}-${m.fotos[f.nombre]}.webp`;
-    await convertir(await fuente(entrega, m.origen, f), LADO_MAXIMO_PORTADA, join(destinoPortada, salida));
-  }
-  return { fotos: fotos.length };
-}
-
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const opciones = leerArgumentos(process.argv.slice(2));
   const todas = (await readdir(opciones.manifiestos)).filter((n) => n.endsWith('.json')).map((n) => basename(n, '.json')).sort();
-  const pedidas = opciones.slugs.length ? opciones.slugs : [...todas, 'portada'];
+  const pedidas = opciones.slugs.length ? opciones.slugs : todas;
+  if (pedidas.includes('portada')) {
+    console.error('✗ El hero ya no se importa: copia la foto del catálogo a src/assets/portada/NN-<slug>.webp (ver README, «Portada del inicio»).');
+    process.exit(1);
+  }
   let fallos = 0;
   if (opciones.fotos) {
     try {
@@ -305,9 +282,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   for (const pedida of pedidas) {
     try {
-      if (pedida === 'portada' && !opciones.fotos) console.log('– portada: sin cambios (sus fotos solo se importan con --fotos)');
-      else if (pedida === 'portada') console.log(`✓ portada: ${(await importarPortada(opciones)).fotos} fotos`);
-      else console.log(`✓ ${pedida}: ${(await importarObra(pedida, opciones)).fotos} fotos`);
+      console.log(`✓ ${pedida}: ${(await importarObra(pedida, opciones)).fotos} fotos`);
     } catch (error) {
       fallos++;
       console.error(`✗ ${error.message}`);

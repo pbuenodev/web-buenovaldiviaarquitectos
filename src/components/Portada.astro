@@ -1,4 +1,5 @@
 ---
+import { enfoqueDe } from '../config/portada';
 import type { LaminaDelSitio } from '../lib/obras';
 import Foto from './Foto.astro';
 import NombreOficina from './NombreOficina.astro';
@@ -25,7 +26,15 @@ const fundido = 1800;
     laminas.map(({ obra, foto }, i) => (
       <div class="lamina" data-lamina data-activa={i === 0 ? '' : undefined} aria-hidden={i === 0 ? 'false' : 'true'}>
         {/* Solo la primera foto se pide al abrir; el script activa las demás antes de su turno. */}
-        <Foto src={foto.imagen} alt={obra.nombre} sizes="(max-aspect-ratio: 4/3) 100vw, 133vh" prioritaria={i === 0} anchoMaximo={2560} aplazada={i > 0} />
+        <Foto
+          src={foto.imagen}
+          alt={obra.nombre}
+          sizes="100vw"
+          prioritaria={i === 0}
+          anchoMaximo={2560}
+          aplazada={i > 0}
+          style={`--enfoque: ${enfoqueDe(foto.archivo)}`}
+        />
       </div>
     ))
   }
@@ -75,9 +84,10 @@ const fundido = 1800;
     height: 100%;
   }
 
-  /* La foto se ve completa, sin recortes: si su proporción no es la de la pantalla, quedan franjas azules. */
+  /* La foto cubre toda la portada, recortada sin deformarse; cada lámina elige qué zona conservar (config/portada.ts). */
   .lamina :global(img) {
-    object-fit: contain;
+    object-fit: cover;
+    object-position: var(--enfoque, 50% 50%);
   }
 
   /* Un azul uniforme junta los tonos de las fotos; el degradado inferior sostiene el título y el

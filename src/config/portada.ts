@@ -1,0 +1,18 @@
+/**
+ * Zona de cada foto de la portada que se conserva al recortarla para cubrir la pantalla (`object-position`).
+ * La clave es el nombre del archivo en src/assets/portada/, sin extensión. Sin entrada, se conserva el centro.
+ * Importa sobre todo en teléfono vertical, donde solo se ve una franja angosta de una foto horizontal.
+ */
+export const enfoquePortada: Record<string, string> = {
+  // Valores fijados con capturas a 390 × 844 y 1440 × 900 (diciembre de 2026).
+  '00-bosque-golf-el-condominio': '62% 50%', // la casa principal, no el césped a su izquierda
+  '01-bosque-golf-lote-4': '18% 50%', // el volumen de dos pisos, no el árbol del centro
+  '02-casa-san-cristobal': '56% 50%', // la ventana en voladizo, no el árbol de su izquierda
+  '03-colegio-jean-jacques': '40% 50%', // la fachada de colores, no la casa de ladrillo vecina
+};
+
+export const ENFOQUE_POR_OMISION = '50% 50%';
+
+export function enfoqueDe(archivo: string): string {
+  return enfoquePortada[archivo.replace(/\.[^.]+$/, '')] ?? ENFOQUE_POR_OMISION;
+}
