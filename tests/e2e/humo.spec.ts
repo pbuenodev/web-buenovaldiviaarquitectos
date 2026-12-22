@@ -14,7 +14,7 @@ const SEGUNDA_OBRA = { slug: 'edificio-central-trafico-alameda', nombre: 'Edific
 const ULTIMA_OBRA = { slug: 'colegio-zoltan-dienes', nombre: 'Colegio Zoltan Dienes' };
 // Lotes del álbum del condominio, en su orden, y la carpeta con sus fotos generales, que va al final.
 const LOTES = [1, 2, 3, 4, 5].map((n) => ({ slug: `bosque-golf-lote-${n}`, nombre: `Bosque Golf, Lote ${n}` }));
-const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 22 };
+const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 23 };
 // Sin la foto movida (`18/05`), que salió del sitio con las fotografías rescatadas.
 const LA_SERENA = { slug: 'oficinas-urbana-la-serena', fotos: 10 };
 const ALBUM = [...LOTES, FOTOS_GENERALES];
@@ -26,7 +26,7 @@ const PORTADA = [
   'Bosque Golf, Lote 4',
   'Casa en El San Cristóbal',
   'Colegio Jean Jacques',
-  'Laboratorios Tecnolab',
+  'Bosque Golf, Lote 5',
 ];
 const LAMINAS = PORTADA.length;
 const LAMINA_1 = PORTADA[0]!;
@@ -228,9 +228,9 @@ test.describe('inicio', () => {
 
   test('cada foto de la portada conserva su zona al recortarse', async ({ page }) => {
     await page.goto('/');
-    // Lote 4 conserva su lado izquierdo (src/config/portada.ts); Tecnolab, sin entrada, el centro.
+    // Cada lámina conserva su zona (src/config/portada.ts): Lote 4, su lado izquierdo; Lote 5, el volumen alto.
     await expect(lamina(page, 1).locator('img')).toHaveCSS('object-position', '18% 50%');
-    await expect(lamina(page, 4).locator('img')).toHaveCSS('object-position', '50% 50%');
+    await expect(lamina(page, 4).locator('img')).toHaveCSS('object-position', '60% 50%');
   });
 
   test('los integrantes se leen sobre cada foto de la portada (contraste 4,5:1)', async ({ page }) => {
