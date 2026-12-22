@@ -38,6 +38,8 @@
 
 Se borran `04-` y `05-edificio-panamericana`. Son 4 proyectos, porque el condominio y el Lote 4 son el mismo conjunto; el cliente pidió como máximo 5, y mejor horizontales. La aérea abre la portada porque Bosque Golf es el proyecto más importante para el cliente. Las de 1920 px no se amplían: en pantallas de más de 1920 px, el navegador estira la versión de 1920.
 
+**Actualización del 2026-12-22** (pedido del usuario): la lámina `00` pasa a ser la aérea nueva `bosque-golf-fotos-generales/foto-23`, ampliada a 2880 px; sale Laboratorios Tecnolab y entra la casa del Lote 5 (`05-bosque-golf-lote-5.webp`, 2880 × 2059, entregada por RescatadorDeImagenes, enfoque `60% 50%`). Siguen cinco láminas, ahora de tres proyectos.
+
 **D4. Se retira la importación del hero.** Se borran `scripts/portada.json`, `importarPortada`, el paso `portada` del importador y sus pruebas. Si se pide `portada`, el importador falla con un mensaje que explica que el hero se elige copiando fotos del catálogo a `src/assets/portada/`. El mensaje de `laminasPortada` para una portada vacía deja de nombrar `pnpm importar portada`. El README explica cómo cambiar el hero: copiar la foto y, si hace falta, su enfoque en `src/config/portada.ts`. Se descarta adaptar el importador para leer fotos del catálogo: es más código que copiar un archivo.
 
 **D5. Pie: Facebook en el cierre.**

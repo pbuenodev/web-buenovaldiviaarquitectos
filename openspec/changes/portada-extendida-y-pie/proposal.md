@@ -22,6 +22,8 @@ Con las fotografías rescatadas, la portada del inicio quedó con 3 láminas, do
   3. Casa en El San Cristóbal: la lámina actual, a 2880 px, que ya había elegido el cliente.
   4. Colegio Jean Jacques: `foto-02` (fachada de colores).
   5. Laboratorios Tecnolab: `foto-03` (estructura y celosías blancas).
+
+  **Actualización del 2026-12-22** (pedido del usuario): la lámina `00` pasa a ser la aérea nueva `bosque-golf-fotos-generales/foto-23`, ampliada a 2880 px; sale Laboratorios Tecnolab y entra la casa del Lote 5 (`05-bosque-golf-lote-5.webp`, 2880 × 2059, entregada por RescatadorDeImagenes, enfoque `60% 50%`). Siguen cinco láminas, ahora de tres proyectos.
 - Casa en Los Muermos (`foto-03`) se propuso y el usuario la descartó (2026-12-21).
 - Salen las dos láminas verticales de Edificio Panamericana, que el cliente había pedido sacar.
 - El hero ya no se arma desde la carpeta «00 PARA LA PORTADA» de la entrega del cliente: se retiran `scripts/portada.json` y el paso `portada` de `pnpm importar`.

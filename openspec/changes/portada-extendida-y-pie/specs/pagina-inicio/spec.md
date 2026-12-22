@@ -23,7 +23,7 @@ La página de inicio SHALL abrir con una portada que ocupa toda la altura de la 
 
 #### Scenario: Selección del cliente
 - **WHEN** se recorre la portada completa
-- **THEN** pasan cinco fotografías horizontales: Bosque Golf, El Condominio; Bosque Golf, Lote 4; Casa en El San Cristóbal; Colegio Jean Jacques y Laboratorios Tecnolab, en ese orden, cada una con el nombre de su obra como texto alternativo
+- **THEN** pasan cinco fotografías horizontales: Bosque Golf, El Condominio; Bosque Golf, Lote 4; Casa en El San Cristóbal; Colegio Jean Jacques y Bosque Golf, Lote 5, en ese orden, cada una con el nombre de su obra como texto alternativo
 
 #### Scenario: El nombre no cambia con la fotografía
 - **WHEN** la portada pasa de una fotografía a la siguiente
