@@ -27,6 +27,7 @@ export function enfoqueDe(archivo: string): string {
  */
 export const ANCHO_MAXIMO_PORTADA = 2880;
 export const anchoMaximoPortada: Record<string, number> = {
+  '00-bosque-golf-el-condominio': 2560, // la aérea rehecha (22 de diciembre) pesa 440 KB a 2880 px
   '02-casa-san-cristobal': 2560,
 };
 
