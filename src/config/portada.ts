@@ -5,7 +5,7 @@
  */
 export const enfoquePortada: Record<string, string> = {
   // Valores fijados con capturas a 390 × 844 y 1440 × 900 (diciembre de 2026).
-  '00-bosque-golf-el-condominio': '62% 50%', // la casa principal, no el césped a su izquierda
+  '00-bosque-golf-el-condominio': '30% 50%', // la casa del frente, a la izquierda de la rotonda
   '01-bosque-golf-lote-4': '18% 50%', // el volumen de dos pisos, no el árbol del centro
   '02-casa-san-cristobal': '56% 50%', // la ventana en voladizo, no el árbol de su izquierda
   '03-colegio-jean-jacques': '40% 50%', // la fachada de colores, no la casa de ladrillo vecina
