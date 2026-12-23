@@ -14,7 +14,7 @@ const SEGUNDA_OBRA = { slug: 'edificio-central-trafico-alameda', nombre: 'Edific
 const ULTIMA_OBRA = { slug: 'colegio-zoltan-dienes', nombre: 'Colegio Zoltan Dienes' };
 // Lotes del álbum del condominio, en su orden, y la carpeta con sus fotos generales, que va al final.
 const LOTES = [1, 2, 3, 4, 5].map((n) => ({ slug: `bosque-golf-lote-${n}`, nombre: `Bosque Golf, Lote ${n}` }));
-const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 23 };
+const FOTOS_GENERALES = { slug: 'bosque-golf-fotos-generales', nombre: 'Fotos generales del condominio', fotos: 24 };
 // Sin la foto movida (`18/05`), que salió del sitio con las fotografías rescatadas.
 const LA_SERENA = { slug: 'oficinas-urbana-la-serena', fotos: 10 };
 const ALBUM = [...LOTES, FOTOS_GENERALES];
@@ -25,7 +25,7 @@ const PORTADA = [
   'Bosque Golf, El Condominio',
   'Bosque Golf, Lote 4',
   'Casa en El San Cristóbal',
-  'Colegio Jean Jacques',
+  'Edificio Central Tráfico Alameda',
   'Bosque Golf, Lote 5',
 ];
 const LAMINAS = PORTADA.length;
@@ -84,6 +84,7 @@ test.describe('inicio', () => {
       ['casa-santo-domingo', 'foto-02'],
       ['casa-foresta-zapallar', 'foto-10'],
       ['oficinas-urbana-la-serena', 'foto-02'],
+      ['casa-punta-del-lacho', 'foto-03'],
     ]) {
       expect(await archivoDe(page.locator(`.grilla a[href="/obras/${slug}/"]`)), slug).toBe(foto);
     }

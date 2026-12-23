@@ -24,7 +24,7 @@ Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático he
 | `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 300 KB (400 KB las de más de 1600 px, que son las del hero) |
 | `pnpm verificar` | Todo lo anterior en orden: tipos, pruebas, build, peso de imágenes y navegador |
 
-El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 267 fotos de obra y 5 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
+El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 265 fotos de obra y 5 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
 
 ## Estructura
 
@@ -89,16 +89,16 @@ Desde diciembre de 2026 las fotos del sitio son las versiones trabajadas en el p
 
 ## Portada del inicio
 
-El hero muestra las fotos de `src/assets/portada/`, en el orden de su nombre, `NN-<slug>.webp`: el número da el orden y `<slug>` la obra, cuyo nombre es el texto alternativo. Cada foto cubre toda la portada, recortada sin deformarse. Desde el 22 de diciembre de 2026 son cinco láminas de tres proyectos: la aérea de Bosque Golf (`bosque-golf-fotos-generales/foto-23`, la de la entrega del 22 de diciembre), Bosque Golf Lote 4 (`foto-02`), Casa en El San Cristóbal (sin el cooler ni la caja eléctrica, editada en RescatadorDeImagenes), Colegio Jean Jacques (`foto-02`) y la casa del Lote 5 (`05-bosque-golf-lote-5`, 2880 × 2059, entregada por el Rescatador el 22 de diciembre). Laboratorios Tecnolab salió ese día. Los números de archivo pueden tener huecos: solo dan el orden.
+El hero muestra las fotos de `src/assets/portada/`, en el orden de su nombre, `NN-<slug>.webp`: el número da el orden y `<slug>` la obra, cuyo nombre es el texto alternativo. Cada foto cubre toda la portada, recortada sin deformarse. Desde el 22 de diciembre de 2026 son cinco láminas de cuatro proyectos: la aérea de Bosque Golf (`bosque-golf-fotos-generales/foto-23`, la versión de la entrega del 22 de diciembre con agua en la piscina, casi entera rehecha con IA), Bosque Golf Lote 4 (`foto-02`), Casa en El San Cristóbal (sin el cooler ni la caja eléctrica, editada en RescatadorDeImagenes), Edificio Central Tráfico Alameda (`foto-01`) y la casa del Lote 5 (`05-bosque-golf-lote-5`, 2880 × 2059, entregada por el Rescatador el 22 de diciembre). Ese día salieron Laboratorios Tecnolab y Colegio Jean Jacques. Los números de archivo pueden tener huecos: solo dan el orden.
 
-Las fotos de obra miden unos 1900 px y a pantalla completa se veían pixeladas en teléfonos y pantallas retina, así que las láminas `00`, `01` y `03` son **ampliaciones a 2880 px** hechas con `pnpm reescalar` (ver «Reescalar fotos»). La foto de la ficha no cambia. Se ampliaron con mezcla 0,85, salvo Jean Jacques, que quedó con 0,7 porque con 0,85 la cara del niño del letrero se veía plastificada. Para rehacerlas:
+Las fotos de obra miden unos 1900 px y a pantalla completa se veían pixeladas en teléfonos y pantallas retina, así que las láminas `00`, `01` y `03` son **ampliaciones a 2880 px** hechas con `pnpm reescalar` (ver «Reescalar fotos»). La foto de la ficha no cambia. Se ampliaron con mezcla 0,85, salvo Tráfico Alameda, que quedó con 0,7 porque con 0,85 el hormigón tomaba una trama de puntitos. Para rehacerlas:
 
 ```sh
 pnpm reescalar src/content/obras/bosque-golf-lote-4/foto-02.webp --salida /tmp/reescaladas   # mezcla 0,85 por defecto
 cp /tmp/reescaladas/foto-02.webp src/assets/portada/01-bosque-golf-lote-4.webp
 ```
 
-Cada pantalla descarga la versión que la cubre a su densidad: `Portada.astro` calcula el `sizes` de cada lámina según su proporción. El sitio sirve hasta 2880 px de cada lámina, salvo las que pasen los 400 KB en AVIF a ese ancho: esas quedan en `anchoMaximoPortada` de `src/config/portada.ts` (hoy, San Cristóbal a 2560 px).
+Cada pantalla descarga la versión que la cubre a su densidad: `Portada.astro` calcula el `sizes` de cada lámina según su proporción. El sitio sirve hasta 2880 px de cada lámina, salvo las que pasen los 400 KB en AVIF a ese ancho: esas quedan en `anchoMaximoPortada` de `src/config/portada.ts` (hoy, la aérea del condominio y San Cristóbal, a 2560 px).
 
 Para cambiar una lámina:
 
