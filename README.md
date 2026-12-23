@@ -21,10 +21,10 @@ Portafolio de obras de la oficina Bueno Valdivia Arquitectos. Sitio estático he
 | `pnpm test:e2e` | Prueba de humo en navegador, en teléfono y escritorio. Requiere `pnpm build` antes |
 | `pnpm reescalar:instalar` | Descarga Real-ESRGAN (IA) a `tools/`, una sola vez. Ver «Reescalar fotos» |
 | `pnpm reescalar` | Amplía fotos con IA para usarlas de fondo. Ver «Reescalar fotos» |
-| `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 300 KB (400 KB las de más de 1600 px, que son las del hero) |
+| `pnpm verificar:imagenes` | Falla si alguna imagen AVIF de `dist/` supera los 1000 KB, cualquiera sea su ancho (la lámina de San Cristóbal, hasta 1200 KB) |
 | `pnpm verificar` | Todo lo anterior en orden: tipos, pruebas, build, peso de imágenes y navegador |
 
-El primer `pnpm build` tarda unos 13 minutos en este equipo (medido en diciembre de 2026 con las fotos rescatadas; hoy son 265 fotos de obra y 5 del hero, con `dist/` de 159 MB) porque genera todas las versiones de las fotos; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
+El primer `pnpm build` tarda unos 5 minutos en este equipo (4 min 31 s medidos el 23 de diciembre de 2026, con calidad 85; hoy son 265 fotos de obra y 5 del hero, con `dist/` de 342 MB) porque genera todas las versiones de las fotos. El esfuerzo AVIF está en 3 en `astro.config.mjs`: con el 4 de sharp por omisión, el mismo build tardaba 21 min 36 s, con los mismos pesos y una diferencia de calidad que no se ve; los siguientes reutilizan la caché de `node_modules/.astro/` y tardan segundos. Las fotos fuente pesan 150 MB en `src/content/obras/` y 4 MB en `src/assets/portada/`. Cloudflare Pages corta los builds a los 20 minutos: si se acerca a ese límite, reducir las fotos de origen (bajar `LADO_MAXIMO` en `scripts/importar-obras.mjs` y reimportar ya no sirve: desharía las fotos rescatadas, ver «Origen de las fotos»).
 
 ## Estructura
 
@@ -80,7 +80,7 @@ Sobre las fotos:
 
 - Subir un archivo de buena calidad por foto, de **hasta 2000 px de lado mayor** (el sitio no sirve más de 1600 px en las fichas y la grilla; `pnpm importar` ya reduce las fotos a ese tamaño). Una fuente de 4096 px solo pesa más en el repositorio y alarga el build. Las **fotos del hero** son la excepción: se ven a pantalla completa, así que pueden tener hasta **2880 px** y el sitio sirve hasta **2880 px** (ver «Portada del inicio»). Los originales sin comprimir se guardan fuera del repositorio.
 - Las fotos verticales y las de menos de 900 px de ancho se muestran más angostas y centradas en la ficha, sin ampliarse.
-- Si `pnpm verificar:imagenes` falla, bajar la calidad AVIF en `src/components/Foto.astro` (hoy 50).
+- Las fotos se sirven en AVIF a calidad 85, con WebP 85 de respaldo (`src/components/Foto.astro`). Se prioriza la calidad sobre el peso: cada AVIF puede pesar hasta 1000 KB. Si `pnpm verificar:imagenes` falla con una foto de una ficha, revisar su origen (ruido o grano que AVIF no comprime bien) antes de bajar la calidad de todo el sitio. Si falla con una lámina de la portada, ver «Portada del inicio».
 - `pnpm test` falla, nombrando el archivo, si una foto de origen lleva metadatos (EXIF o XMP, que pueden traer la ubicación) o pasa su lado mayor: 2000 px en las obras y 2880 px en el hero. Lo revisa venga la foto de donde venga, porque no todas pasan por `pnpm importar`.
 
 ## Origen de las fotos
@@ -98,13 +98,13 @@ pnpm reescalar src/content/obras/bosque-golf-lote-4/foto-02.webp --salida /tmp/r
 cp /tmp/reescaladas/foto-02.webp src/assets/portada/01-bosque-golf-lote-4.webp
 ```
 
-Cada pantalla descarga la versión que la cubre a su densidad: `Portada.astro` calcula el `sizes` de cada lámina según su proporción. El sitio sirve hasta 2880 px de cada lámina, salvo las que pasen los 400 KB en AVIF a ese ancho: esas quedan en `anchoMaximoPortada` de `src/config/portada.ts` (hoy, la aérea del condominio y San Cristóbal, a 2560 px).
+Cada pantalla descarga la versión que la cubre a su densidad: `Portada.astro` calcula el `sizes` de cada lámina según su proporción. El sitio sirve hasta 2880 px de cada lámina, salvo las que pasen los 1000 KB en AVIF a ese ancho: esas quedan en `anchoMaximoPortada` de `src/config/portada.ts` (hoy todas a 2560 px menos Lote 5). San Cristóbal pesa unos 1093 KB a 2560 px y tiene un límite propio de 1200 KB, en `EXCEPCIONES` de `scripts/verificar-imagenes.mjs`; si se renombra la lámina, hay que renombrarla también ahí.
 
 Para cambiar una lámina:
 
 1. Ampliar la foto a 2880 px con `pnpm reescalar src/content/obras/<slug>/foto-NN.webp --salida /tmp/reescaladas`, revisarla al 100 % junto a la original y copiarla como `src/assets/portada/NN-<slug>.webp`. Si ya mide 2880 px, copiarla tal cual. La obra puede ser un lote de un álbum.
 2. Si en un teléfono vertical (390 × 844) la obra queda fuera, indicar en `src/config/portada.ts` qué zona conservar, como `object-position` (p. ej. `'18% 50%'` conserva el lado izquierdo). Sin entrada se conserva el centro.
-3. Ejecutar `pnpm build && pnpm verificar:imagenes`. Si su AVIF de 2880 px pasa los 400 KB, darle 2560 en `anchoMaximoPortada`.
+3. Ejecutar `pnpm build && pnpm verificar:imagenes`. Si su AVIF de 2880 px pasa los 1000 KB, darle 2560 en `anchoMaximoPortada`. Si pasa también a 2560 px, preguntar antes de bajarla más o de darle una excepción.
 4. Actualizar `PORTADA` en `tests/e2e/humo.spec.ts` y revisar el resultado a 390 × 844 y 1440 × 900. La prueba e2e falla si los integrantes no se leen sobre alguna foto (contraste 4,5:1).
 
 El hero no se importa: `pnpm importar portada` falla y remite a esta sección.
@@ -207,6 +207,7 @@ Configuración del proyecto en Cloudflare:
 | Comando de build | `pnpm build` |
 | Carpeta de salida | `dist` |
 | Variables | `SITE_URL` con la dirección pública; `NODE_VERSION` 22 o superior; `PNPM_VERSION` igual a la de `packageManager` en `package.json` |
+| Caché de build | Activa (Settings > Build > Build cache). Guarda `node_modules/.astro/`, así que solo se codifican las fotos nuevas o cambiadas. Se borra tras 7 días sin builds: el build siguiente parte de cero (ver «Comandos») |
 
 Mientras `PUBLIC_INDEXABLE` no se defina, el sitio publicado lleva `noindex` y los buscadores no lo muestran.
 

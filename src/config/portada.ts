@@ -22,13 +22,16 @@ export function enfoqueDe(archivo: string): string {
 
 /**
  * Ancho máximo que se sirve de cada foto de la portada. Lo más ancho posible, para que no se estire en pantallas de alta
- * densidad, sin que su AVIF más ancha pase los 400 KB (`pnpm verificar:imagenes`). Medido en diciembre de 2026: a 2880 px
- * las láminas ampliadas pesan 340–369 KB; San Cristóbal pesa 515 KB y queda en 2560 px (368 KB).
+ * densidad, sin que su AVIF más ancha pase el límite de `pnpm verificar:imagenes` (1000 KB; 1200 KB San Cristóbal, la
+ * única excepción, en `scripts/verificar-imagenes.mjs`). Medido el 23 de diciembre de 2026 a calidad 85 y esfuerzo 3: Lote 5
+ * pesa 896 KB a 2880 px y se sirve a ese ancho. Los pesos a 2880 px de las demás se midieron con esfuerzo 4 (difieren ~2 %).
  */
 export const ANCHO_MAXIMO_PORTADA = 2880;
 export const anchoMaximoPortada: Record<string, number> = {
-  '00-bosque-golf-el-condominio': 2560, // la aérea rehecha (22 de diciembre) pesa 440 KB a 2880 px
-  '02-casa-san-cristobal': 2560,
+  '00-bosque-golf-el-condominio': 2560, // 1332 KB a 2880 px; 902 KB a 2560
+  '01-bosque-golf-lote-4': 2560, // 1063 KB a 2880 px; 745 KB a 2560
+  '02-casa-san-cristobal': 2560, // 1637 KB a 2880 px; 1093 KB a 2560, bajo su límite de 1200
+  '03-edificio-central-trafico-alameda': 2560, // 1193 KB a 2880 px; 870 KB a 2560
 };
 
 export function anchoMaximoDe(archivo: string): number {
