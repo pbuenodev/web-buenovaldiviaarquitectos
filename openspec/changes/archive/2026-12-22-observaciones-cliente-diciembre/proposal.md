@@ -58,3 +58,5 @@ El cliente revisó el sitio publicado y entregó un documento de observaciones (
 - Contenido: reimportación de Bosque Golf (condominio, lotes 1 y 2) y Central Tráfico Alameda desde una entrega actualizada con las fotos mejoradas.
 - Pruebas: `tests/unit/catalogo.test.ts`, `tests/unit/importar-obras.test.ts`, `tests/e2e/humo.spec.ts` (nombres, rutas y portada).
 - Direcciones: `/obras/casa-ries-marbella/` y `/obras/colegio-jean-jeaques/` dejan de existir (el sitio no está indexado, no se agregan redirecciones).
+
+> **Nota al archivar (2026-12-22):** el requisito «Portada de pantalla completa» de este cambio se quitó de su delta de `pagina-inicio` antes de archivarlo, porque ya lo reemplazaba la versión de `fotos-y-portada-22-diciembre`, archivada antes, que incluye lo de este cambio.

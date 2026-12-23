@@ -55,3 +55,5 @@ Con las fotografías rescatadas, la portada del inicio quedó con 3 láminas, do
 - Recursos: se borra `src/assets/redes/instagram.svg` y su línea en `FUENTES.md`.
 - Pruebas: `tests/e2e/humo.spec.ts` (portada, pie, portadas de obra) y `tests/unit/importar-obras.test.ts`.
 - Documentación: README (hero, importar, estructura).
+
+> **Nota al archivar (2026-12-22):** el requisito «Portada de pantalla completa» de este cambio se quitó de su delta de `pagina-inicio` antes de archivarlo, porque ya lo reemplazaba la versión de `fotos-y-portada-22-diciembre`, archivada antes, que incluye lo de este cambio.

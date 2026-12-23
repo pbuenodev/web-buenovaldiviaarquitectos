@@ -61,7 +61,7 @@ La portada SHALL avanzar sola a la fotografía siguiente cada 5 segundos, con un
 - **THEN** el avance automático se detiene y se reanuda al volver a ella
 
 ### Requirement: Movimiento reducido
-Cuando el dispositivo indica preferencia por movimiento reducido, la portada MUST NOT avanzar sola ni aplicar fundido o acercamiento, y SHALL mostrar de forma fija la primera fotografía.
+Cuando el dispositivo indica preferencia por movimiento reducido, la portada MUST NOT avanzar sola ni aplicar fundido, y SHALL mostrar de forma fija la primera fotografía.
 
 #### Scenario: Preferencia de movimiento reducido
 - **WHEN** una persona con esa preferencia activa abre la página de inicio
@@ -113,51 +113,32 @@ Si los scripts no se ejecutan, la página de inicio SHALL seguir mostrando la pr
 - **THEN** se ve la primera fotografía de la portada, el menú se puede abrir y cerrar, todas las obras aparecen en la grilla y todos los enlaces funcionan
 
 ### Requirement: Nombre de la oficina en dos niveles con sus integrantes
-En la portada, el nombre de la oficina SHALL presentarse en dos líneas: "Bueno Valdivia" y debajo "Arquitectos" en un tamaño claramente menor. Bajo el nombre SHALL listarse, en un tamaño aún menor, los integrantes "Pablo A. Bueno Orellana", "Teresa Y. Valdivia Ponce" y "Bruno A. Bueno Valdivia". El nombre MUST ser más pequeño que antes de este cambio. Los integrantes MUST NOT formar parte del título principal de la página.
+En la portada, el nombre de la oficina SHALL presentarse en dos líneas: «BUENO VALDIVIA» en mayúsculas y debajo «Arquitectos», con solo la inicial en mayúscula y en un tamaño claramente menor. Bajo el nombre SHALL leerse, en una sola línea y en un tamaño aún menor, «Pablo A. Bueno Orellana – Teresa Y. Valdivia Ponce – Bruno A. Bueno Valdivia». El nombre MUST ser más pequeño que antes de este cambio y el bloque SHALL quedar más cerca del borde inferior de la portada. Los integrantes MUST NOT formar parte del título principal de la página.
 
 #### Scenario: Jerarquía de tamaños
 - **WHEN** se abre la página de inicio en una pantalla de 1440 px de ancho
-- **THEN** "Bueno Valdivia" se ve más grande que "Arquitectos", "Arquitectos" más grande que los nombres de los integrantes, y "Bueno Valdivia" mide como máximo 88 px de alto de letra
+- **THEN** «BUENO VALDIVIA» se ve más grande que «Arquitectos», «Arquitectos» más grande que los nombres de los integrantes, y «BUENO VALDIVIA» mide como máximo 64 px de alto de letra
+
+#### Scenario: Mayúsculas solo en el apellido de la oficina
+- **WHEN** se lee el nombre en la portada
+- **THEN** «BUENO VALDIVIA» está en mayúsculas y «Arquitectos» se ve con inicial mayúscula y el resto en minúsculas
 
 #### Scenario: Integrantes en la portada
-- **WHEN** se abre la página de inicio
-- **THEN** bajo el nombre de la oficina se leen los tres integrantes, en ese orden
+- **WHEN** se abre la página de inicio en una pantalla de 1440 px de ancho
+- **THEN** los tres integrantes se leen en ese orden en una sola línea, separados por « – »
+
+#### Scenario: Integrantes en teléfono
+- **WHEN** se abre la página de inicio en un teléfono de 390 px de ancho
+- **THEN** los tres integrantes se leen completos en ese orden, sin desbordar la pantalla, aunque la línea deba partirse entre un integrante y otro
+
+#### Scenario: Más cerca del borde inferior
+- **WHEN** se abre la página de inicio en una pantalla de 1440 × 900 px
+- **THEN** el borde inferior del bloque del nombre y los integrantes queda a no más de 120 px del borde inferior de la portada, sin tapar la flecha para bajar
 
 #### Scenario: Título accesible
 - **WHEN** un lector de pantalla anuncia el título principal del inicio
-- **THEN** anuncia "Bueno Valdivia Arquitectos" sin los nombres de los integrantes
+- **THEN** anuncia «Bueno Valdivia Arquitectos» sin los nombres de los integrantes
 
 #### Scenario: Contraste de los integrantes
 - **WHEN** se mide el contraste de los nombres de los integrantes sobre cada fotografía de la portada con su velo
 - **THEN** cumple al menos la relación 4,5:1
-
-### Requirement: Acercamiento lento de cada fotografía de la portada
-Mientras una fotografía de la portada está visible, SHALL acercarse de forma continua y a velocidad constante hacia su centro, desde su tamaño normal hasta 1,08 veces, sin deformarse. El acercamiento SHALL seguir durante el fundido de salida, sin detenerse ni retroceder mientras la foto se vea, y cada foto SHALL volver a empezar desde su tamaño normal cuando aparece de nuevo. El nombre de la oficina, los integrantes, la cabecera y el velo MUST NOT moverse ni cambiar de tamaño.
-
-#### Scenario: La foto se acerca mientras está visible
-- **WHEN** una fotografía de la portada lleva 2,5 segundos visible
-- **THEN** se ve más grande que al aparecer y menos de 1,08 veces su tamaño normal, y sigue creciendo
-
-#### Scenario: Sin detenerse en el fundido
-- **WHEN** la portada pasa a la fotografía siguiente
-- **THEN** la que sale sigue acercándose hasta desaparecer, y la que entra empieza a acercarse desde su tamaño normal
-
-#### Scenario: Vuelve a empezar
-- **WHEN** la portada da la vuelta y muestra otra vez la primera fotografía
-- **THEN** esa foto vuelve a empezar desde su tamaño normal
-
-#### Scenario: El nombre queda fijo
-- **WHEN** la fotografía se acerca
-- **THEN** el nombre de la oficina, los integrantes, la cabecera y el velo mantienen su posición y su tamaño
-
-#### Scenario: Sin desborde
-- **WHEN** una fotografía llega a su máximo acercamiento en una pantalla de 390 px o de 1440 px de ancho
-- **THEN** la página no se desplaza en horizontal y la foto sigue cubriendo toda la portada
-
-#### Scenario: Movimiento reducido
-- **WHEN** una persona con preferencia por movimiento reducido abre la página de inicio
-- **THEN** la primera fotografía se ve fija en su tamaño normal, sin acercamiento
-
-#### Scenario: Sin scripts
-- **WHEN** la página de inicio se abre con JavaScript desactivado
-- **THEN** la primera fotografía se ve fija en su tamaño normal
