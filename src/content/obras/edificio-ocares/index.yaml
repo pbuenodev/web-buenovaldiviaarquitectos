@@ -1,6 +1,7 @@
 nombre: "Edificio Ocares"
-ciudad: "Lo Prado" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Lo Prado"
+ubicacion: "Lo Prado, Santiago"
+texto: "Edificio de oficinas ubicado en Neptuno 856, comuna de Lo Prado, 578 m² construidos"
 categoria: edificios
 orden: 18
 portada: foto-01

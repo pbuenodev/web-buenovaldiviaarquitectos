@@ -3,10 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { importarObra, importarPortada, revisarRepetidas } from '../../scripts/importar-obras.mjs';
+import { importarObra, revisarRepetidas } from '../../scripts/importar-obras.mjs';
 
 let base: string;
-let opciones: { entrega: string; destino: string; manifiestos: string; portada: string; destinoPortada: string };
+let opciones: { entrega: string; destino: string; manifiestos: string; fotos: boolean };
 
 const ORIGEN = 'Casa de Prueba';
 const carpeta = () => join(opciones.entrega, ORIGEN);
@@ -54,8 +54,8 @@ beforeEach(async () => {
     entrega: join(base, 'entrega'),
     destino: join(base, 'destino'),
     manifiestos: join(base, 'manifiestos'),
-    portada: join(base, 'portada.json'),
-    destinoPortada: join(base, 'assets-portada'),
+    // Las pruebas de siempre traen las fotos de la entrega; las de «solo datos» lo apagan.
+    fotos: true,
   };
   await mkdir(carpeta(), { recursive: true });
   await mkdir(opciones.manifiestos, { recursive: true });
@@ -132,6 +132,68 @@ describe('importarObra', () => {
   });
 });
 
+describe('texto, álbum sin fotos y secuencia', () => {
+  it('escribe el texto de la obra en su index.yaml', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { texto: 'Vivienda unifamiliar, 128 m² construidos' });
+    await importarObra('casa-prueba', opciones);
+    const yaml = await readFile(join(opciones.destino, 'casa-prueba', 'index.yaml'), 'utf8');
+    expect(yaml).toContain('texto: "Vivienda unifamiliar, 128 m² construidos"\n');
+  });
+
+  it('falla si el texto está vacío', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { texto: ' ' });
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/casa-prueba.*texto/);
+  });
+
+  it('un álbum sin origen escribe solo sus datos con portadaDe y borra las fotos viejas', async () => {
+    const vieja = join(opciones.destino, 'condominio');
+    await mkdir(vieja, { recursive: true });
+    await writeFile(join(vieja, 'foto-01.webp'), await foto(100, 100));
+    await manifiesto('condominio', { origen: undefined, portadaDe: 'fotos-generales' });
+    await importarObra('condominio', opciones);
+
+    expect(await readdir(vieja)).toEqual(['index.yaml']);
+    const yaml = await readFile(join(vieja, 'index.yaml'), 'utf8');
+    expect(yaml).toContain('portadaDe: fotos-generales\n');
+    expect(yaml).not.toContain('portada:');
+  });
+
+  it('falla si no hay ni origen ni portadaDe, o si hay ambos', async () => {
+    await manifiesto('condominio', { origen: undefined });
+    await expect(importarObra('condominio', opciones)).rejects.toThrow(/condominio.*origen/);
+    await manifiesto('condominio', { portadaDe: 'fotos-generales' });
+    await expect(importarObra('condominio', opciones)).rejects.toThrow(/condominio.*se excluyen/);
+  });
+
+  it('la revisión de repetidas salta los álbumes sin fotos', async () => {
+    await crear('00.webp');
+    await manifiesto('casa-prueba');
+    await manifiesto('condominio', { origen: undefined, portadaDe: 'casa-prueba' });
+    await expect(revisarRepetidas(['casa-prueba', 'condominio'], opciones)).resolves.toBeUndefined();
+  });
+
+  it('secuencia ordena las fotos sin renombrar la entrega', async () => {
+    await crear('00.webp', 1200, 800);
+    await crear('01.webp', 800, 1200);
+    await crear('02.webp', 1000, 800);
+    await manifiesto('casa-prueba', { secuencia: ['02.webp', '00.webp', '01.webp'] });
+    await importarObra('casa-prueba', opciones);
+    const destino = join(opciones.destino, 'casa-prueba');
+    expect(await medidas(join(destino, 'foto-01.webp'))).toEqual([1000, 800]);
+    expect(await medidas(join(destino, 'foto-02.webp'))).toEqual([1200, 800]);
+    expect(await medidas(join(destino, 'foto-03.webp'))).toEqual([800, 1200]);
+  });
+
+  it('falla si secuencia no nombra exactamente las fotos de la carpeta', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
+    await manifiesto('casa-prueba', { secuencia: ['00.webp', '07.webp'] });
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/secuencia.*faltan 01\.webp.*no existen 07\.webp/);
+  });
+});
+
 describe('fotos repetidas', () => {
   it('un par declarado deja una sola foto: la mayor, en la posición del número menor', async () => {
     await crear('00.webp', 576, 324, 1);
@@ -178,49 +240,81 @@ describe('fotos repetidas', () => {
   });
 });
 
-describe('importarPortada', () => {
-  const PORTADA = '00 PARA LA PORTADA';
-  const dirPortada = () => join(opciones.entrega, PORTADA);
-  const declarar = (fotos: Record<string, string>) =>
-    writeFile(opciones.portada, JSON.stringify({ origen: PORTADA, fotos }));
+describe('portada elegida en el manifiesto', () => {
+  const destino = () => join(opciones.destino, 'casa-prueba');
 
-  beforeEach(async () => {
+  it('con --fotos escribe la portada elegida', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
+    await crear('02.webp');
+    await manifiesto('casa-prueba', { portada: 'foto-02' });
+    await importarObra('casa-prueba', opciones);
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-02\n');
+  });
+
+  it('sin --fotos conserva la portada elegida', async () => {
+    await mkdir(destino(), { recursive: true });
+    for (const n of ['foto-01.webp', 'foto-02.webp']) await writeFile(join(destino(), n), await foto(200, 150));
+    await manifiesto('casa-prueba', { portada: 'foto-02' });
+    await importarObra('casa-prueba', { ...opciones, fotos: false });
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-02\n');
+  });
+
+  it('falla nombrando la obra y el archivo si la portada elegida no existe, sin borrar nada', async () => {
+    await mkdir(destino(), { recursive: true });
+    await writeFile(join(destino(), 'foto-01.webp'), await foto(200, 150));
+    await crear('00.webp');
+    await manifiesto('casa-prueba', { portada: 'foto-30' });
+    await expect(importarObra('casa-prueba', { ...opciones, fotos: false })).rejects.toThrow(/casa-prueba.*foto-30/);
+    await expect(importarObra('casa-prueba', opciones)).rejects.toThrow(/casa-prueba.*foto-30/);
+    expect(await readdir(destino())).toEqual(['foto-01.webp']);
+  });
+
+  it('sin el campo, la portada es la primera foto', async () => {
+    await crear('00.webp');
+    await crear('01.webp');
     await manifiesto();
-    await manifiesto('otra-casa', { origen: 'Otra Casa' });
+    await importarObra('casa-prueba', opciones);
+    expect(await readFile(join(destino(), 'index.yaml'), 'utf8')).toContain('portada: foto-01\n');
+  });
+});
+
+describe('importarObra sin --fotos (solo datos)', () => {
+  const destino = () => join(opciones.destino, 'casa-prueba');
+
+  it('reescribe el index.yaml con la primera foto como portada y deja las fotos idénticas', async () => {
+    await mkdir(destino(), { recursive: true });
+    const [una, otra] = [await foto(1920, 1440, 1), await foto(1440, 1920, 2)];
+    await writeFile(join(destino(), 'foto-01.webp'), una);
+    await writeFile(join(destino(), 'foto-02.webp'), otra);
+    await writeFile(join(destino(), 'index.yaml'), 'viejo\n');
+    await manifiesto('casa-prueba', { texto: 'Casa nueva' });
+    // Sin la entrega: el modo de datos no la necesita.
+    await rm(opciones.entrega, { recursive: true, force: true });
+
+    expect(await importarObra('casa-prueba', { ...opciones, fotos: false })).toEqual({ slug: 'casa-prueba', fotos: 2 });
+    expect((await readdir(destino())).sort()).toEqual(['foto-01.webp', 'foto-02.webp', 'index.yaml']);
+    expect((await readFile(join(destino(), 'foto-01.webp'))).equals(una)).toBe(true);
+    expect((await readFile(join(destino(), 'foto-02.webp'))).equals(otra)).toBe(true);
+    const yaml = await readFile(join(destino(), 'index.yaml'), 'utf8');
+    expect(yaml).toContain('portada: foto-01\n');
+    expect(yaml).toContain('texto: "Casa nueva"\n');
   });
 
-  it('escribe NN-<slug>.webp en orden, con hasta 2880 px y aceptando dos fotos de una obra', async () => {
-    await crear('00.webp', 4032, 3024, 1, dirPortada());
-    await crear('01.webp', 3024, 4032, 2, dirPortada());
-    await crear('02.webp', 1000, 750, 3, dirPortada());
-    await crear('02.webp', 2880, 2160, 3, join(opciones.entrega, 'reescaladas', PORTADA));
-    await declarar({ '00.webp': 'casa-prueba', '01.webp': 'otra-casa', '02.webp': 'otra-casa' });
-    await mkdir(opciones.destinoPortada, { recursive: true });
-    await writeFile(join(opciones.destinoPortada, '09-vieja.webp'), 'x');
-    await importarPortada(opciones);
-
-    expect((await readdir(opciones.destinoPortada)).sort()).toEqual(['00-casa-prueba.webp', '01-otra-casa.webp', '02-otra-casa.webp']);
-    expect(await medidas(join(opciones.destinoPortada, '00-casa-prueba.webp'))).toEqual([2880, 2160]);
-    expect(await medidas(join(opciones.destinoPortada, '01-otra-casa.webp'))).toEqual([2160, 2880]);
-    expect(await medidas(join(opciones.destinoPortada, '02-otra-casa.webp'))).toEqual([2880, 2160]);
+  it('falla si la obra tiene origen y no tiene fotos, y pide --fotos', async () => {
+    await crear('00.webp');
+    await manifiesto();
+    await expect(importarObra('casa-prueba', { ...opciones, fotos: false })).rejects.toThrow(/casa-prueba.*--fotos/);
   });
 
-  it('falla si una foto de la carpeta no tiene obra', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await crear('01.webp', 1200, 800, 2, dirPortada());
-    await declarar({ '00.webp': 'casa-prueba' });
-    await expect(importarPortada(opciones)).rejects.toThrow('01.webp no tiene obra');
-  });
+  it('en un álbum sin origen no borra nada', async () => {
+    const carpetaAlbum = join(opciones.destino, 'condominio');
+    await mkdir(carpetaAlbum, { recursive: true });
+    await writeFile(join(carpetaAlbum, 'nota.txt'), 'x');
+    await manifiesto('condominio', { origen: undefined, portadaDe: 'fotos-generales' });
+    await importarObra('condominio', { ...opciones, fotos: false });
 
-  it('falla si una foto declarada no existe', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await declarar({ '00.webp': 'casa-prueba', '03.webp': 'casa-prueba' });
-    await expect(importarPortada(opciones)).rejects.toThrow('no existe 00 PARA LA PORTADA/03.webp');
-  });
-
-  it('falla si la obra no existe', async () => {
-    await crear('00.webp', 1200, 800, 1, dirPortada());
-    await declarar({ '00.webp': 'casa-inventada' });
-    await expect(importarPortada(opciones)).rejects.toThrow('"casa-inventada", que no existe');
+    expect((await readdir(carpetaAlbum)).sort()).toEqual(['index.yaml', 'nota.txt']);
+    expect(await readFile(join(carpetaAlbum, 'index.yaml'), 'utf8')).toContain('portadaDe: fotos-generales\n');
   });
 });

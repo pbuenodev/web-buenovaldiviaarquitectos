@@ -1,12 +1,9 @@
 {
-  "origen": "Bosque Golf - Marbella/El Condominio",
   "nombre": "Bosque Golf, El Condominio",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Marbella",
+  "ubicacion": "Complejo Turístico Marbella, Quinta Región",
+  "texto": "5 casas diseñadas en Marbella, Complejo Turístico Marbella, Quinta Región",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
-  "orden": 2
+  "orden": 2,
+  "portadaDe": "bosque-golf-fotos-generales"
 }

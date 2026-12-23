@@ -1,0 +1,158 @@
+---
+import logoUChile from '../assets/instituciones/universidad-de-chile.svg';
+import { sitio } from '../config/site';
+
+const { destacada, parrafos, datos } = sitio.presentacion;
+const logos = { 'universidad-de-chile': { imagen: logoUChile, alt: 'Universidad de Chile' } } as const;
+---
+
+<section id="quienes-somos" class="quienes" aria-labelledby="titulo-quienes">
+  {/* Sin rótulo visible: el título queda para lectores de pantalla y el enlace del menú. */}
+  <h2 id="titulo-quienes" class="solo-lectores">Quiénes somos</h2>
+
+  <div class="cuerpo">
+    <p class="destacada">{destacada}</p>
+    <div class="texto">
+      {parrafos.map((parrafo) => <p>{parrafo}</p>)}
+    </div>
+  </div>
+
+  <ul class="datos">
+    {
+      datos.map(({ antes, cifra, logo, despues }) => (
+        <li>
+          {antes && <span class="rotulo leyenda">{antes}</span>}
+          {cifra && <span class="cifra">{cifra}</span>}
+          {logo && (
+            <img
+              class="logo"
+              src={logos[logo].imagen.src}
+              alt={logos[logo].alt}
+              width={logos[logo].imagen.width}
+              height={logos[logo].imagen.height}
+              loading="lazy"
+              decoding="async"
+            />
+          )}
+          {despues && <span class="rotulo leyenda">{despues}</span>}
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .quienes {
+    max-width: var(--ancho-pagina);
+    margin: 0 auto;
+    padding: 72px var(--margen) 32px;
+    text-align: center;
+  }
+
+  /* Una sola columna centrada: la frase y, debajo, el texto. */
+  .cuerpo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .destacada {
+    max-width: 28ch;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 350;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .texto {
+    max-width: 62ch;
+    font-size: 16px;
+    line-height: 1.65;
+    color: var(--gris);
+    text-wrap: balance;
+  }
+
+  .texto p {
+    margin: 0 0 1em;
+  }
+
+  .texto p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Tres datos clave, centrados: en teléfono, uno bajo otro con una línea fina arriba. */
+  .datos {
+    display: grid;
+    max-width: var(--ancho-fotos);
+    margin: 48px auto 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .datos li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px 0;
+    border-top: 1px solid rgb(13 24 40 / 0.18);
+  }
+
+  .cifra {
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 400;
+    line-height: 1.15;
+  }
+
+  .leyenda {
+    color: var(--gris);
+  }
+
+  /* El logo trae el nombre de la universidad: es más alto que las cifras. */
+  .logo {
+    width: auto;
+    height: 88px;
+  }
+
+  /* Desde 720 px: los datos en una fila, separados por líneas finas. */
+  @media (min-width: 720px) {
+    .quienes {
+      padding-top: 128px;
+      padding-bottom: 48px;
+    }
+
+    .cuerpo {
+      gap: 32px;
+    }
+
+    .destacada {
+      font-size: clamp(26px, 2.8vw, 38px);
+    }
+
+    .texto {
+      font-size: 17px;
+    }
+
+    .datos {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 72px;
+      border-top: 1px solid rgb(13 24 40 / 0.18);
+    }
+
+    .datos li {
+      padding: 32px 24px 8px;
+      border-top: 0;
+    }
+
+    .datos li + li {
+      border-left: 1px solid rgb(13 24 40 / 0.18);
+    }
+
+    .logo {
+      height: 112px;
+    }
+  }
+</style>

@@ -1,12 +1,9 @@
 {
   "origen": "Casa Punta del Lacho",
   "nombre": "Casa Punta del Lacho",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "El Tabo",
+  "ubicacion": "El Tabo, Región de Valparaíso",
+  "texto": "Vivienda unifamiliar ubicada en Los Corsarios 462, comuna de El Tabo, 128 m² construidos",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 16
 }

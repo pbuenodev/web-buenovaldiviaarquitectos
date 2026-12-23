@@ -1,6 +1,7 @@
 nombre: "Casa en Los Muermos"
-ciudad: "Los Muermos" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Los Muermos"
+ubicacion: "Yerbas Buenas, Los Muermos, Región de Los Lagos"
+texto: "Ubicada en el Lote A1 de la Hijuela N.º 2, Yerbas Buenas, comuna de Los Muermos, provincia de Llanquihue, Región de Los Lagos"
 categoria: casas
 orden: 15
 portada: foto-01

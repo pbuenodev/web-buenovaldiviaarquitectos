@@ -3,6 +3,7 @@ import {
   armarCatalogo,
   CATEGORIAS,
   esAngosta,
+  filasDeFotos,
   laminasPortada,
   obrasDeLaGrilla,
   obrasDelAlbum,
@@ -159,6 +160,54 @@ describe('álbumes', () => {
   });
 });
 
+describe('álbum sin fotos propias', () => {
+  const entradas = (madre: Partial<DatosObra>) => [
+    { slug: 'condominio', datos: datos({ orden: 1, ...madre }) },
+    { slug: 'lote-1', datos: datos({ orden: 1, album: 'condominio' }) },
+    { slug: 'generales', datos: datos({ orden: 2, album: 'condominio' }) },
+  ];
+  const fotosInternas = () =>
+    new Map([
+      ['lote-1', fotos('foto-01.webp')],
+      ['generales', fotos('foto-01.webp', 'foto-02.webp')],
+    ]);
+
+  it('toma la portada de la obra interna indicada y no tiene fotos propias', () => {
+    const obras = armarCatalogo(entradas({ portadaDe: 'generales' }), fotosInternas());
+    const condominio = obras.find((o) => o.slug === 'condominio')!;
+    expect(condominio.fotos).toEqual([]);
+    expect(condominio.fotoPortada).toBe(obras.find((o) => o.slug === 'generales')!.fotoPortada);
+  });
+
+  it('falla si no indica de qué obra toma la portada', () => {
+    expect(() => armarCatalogo(entradas({}), fotosInternas())).toThrow(/condominio.*portadaDe/);
+  });
+
+  it('falla si la obra indicada no está en su álbum', () => {
+    expect(() => armarCatalogo(entradas({ portadaDe: 'otra' }), fotosInternas())).toThrow(/condominio.*portadaDe/);
+  });
+
+  it('falla si una obra con fotos propias indica portadaDe', () => {
+    const conFotos = fotosInternas().set('condominio', fotos('foto-01.webp'));
+    expect(() => armarCatalogo(entradas({ portadaDe: 'generales' }), conFotos)).toThrow(/condominio.*fotos propias/);
+  });
+
+  it('una obra sin fotos y sin álbum sigue fallando', () => {
+    expect(() => armarCatalogo([{ slug: 'sola', datos: datos() }], new Map())).toThrow(/sola.*ninguna fotografía/);
+  });
+});
+
+describe('texto de la obra', () => {
+  it('se conserva en la obra', () => {
+    const [obra] = armarCatalogo([{ slug: 'a', datos: datos({ texto: 'Vivienda unifamiliar, 128 m² construidos' }) }], new Map([['a', fotos('foto-01.webp')]]));
+    expect(obra!.texto).toBe('Vivienda unifamiliar, 128 m² construidos');
+  });
+
+  it('falla si está vacío', () => {
+    expect(() => armarCatalogo([{ slug: 'a', datos: datos({ texto: '  ' }) }], new Map([['a', fotos('foto-01.webp')]]))).toThrow(/"a".*texto/);
+  });
+});
+
 describe('obraSiguiente', () => {
   it('devuelve la obra que sigue en el orden del catálogo', () => {
     expect(obraSiguiente(catalogoDeTres(), 'a').slug).toBe('b');
@@ -209,5 +258,29 @@ describe('esAngosta', () => {
 
   it('una foto vertical va angosta', () => {
     expect(esAngosta({ width: 2000, height: 3000 })).toBe(true);
+  });
+});
+
+describe('filasDeFotos', () => {
+  it('agrupa de a dos y deja sola la última si son impares', () => {
+    const filas = filasDeFotos([{ width: 1600, height: 1200 }, { width: 1600, height: 900 }, { width: 900, height: 1600 }], 48);
+    expect(filas.map((f) => f.fotos)).toEqual([[0, 1], [2]]);
+  });
+
+  it('cada foto de una fila toma un ancho proporcional a su formato', () => {
+    const [fila] = filasDeFotos([{ width: 1600, height: 900 }, { width: 900, height: 1600 }], 48);
+    expect(fila!.proporciones[0]).toBeCloseTo(16 / 9);
+    expect(fila!.proporciones[1]).toBeCloseTo(9 / 16);
+  });
+
+  it('limita la fila para no ampliar la foto más baja más allá de su tamaño', () => {
+    // 960×720 y 2000×1500 (servida a 1600×1200): la fila no puede pasar de 720 px de alto.
+    const [fila] = filasDeFotos([{ width: 960, height: 720 }, { width: 2000, height: 1500 }], 48);
+    expect(fila!.anchoMaximo).toBe(Math.floor(720 * (4 / 3) * 2 + 48));
+  });
+
+  it('una fila de una sola foto no supera su ancho servido', () => {
+    expect(filasDeFotos([{ width: 2000, height: 1500 }], 48)[0]!.anchoMaximo).toBe(1600);
+    expect(filasDeFotos([{ width: 640, height: 480 }], 48)[0]!.anchoMaximo).toBe(640);
   });
 });

@@ -1,6 +1,7 @@
 nombre: "Edificio Panamericana"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Providencia"
+ubicacion: "Providencia, Santiago"
+texto: "Ubicado en Los Leones 1071, comuna de Providencia, 386 m² construidos"
 categoria: edificios
 orden: 7
 portada: foto-01

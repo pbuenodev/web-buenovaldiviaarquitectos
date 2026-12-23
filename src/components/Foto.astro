@@ -16,13 +16,14 @@ interface Props {
   /** Deja las fuentes en atributos `data-` para que un script las active más tarde. */
   aplazada?: boolean;
   class?: string;
+  style?: string;
 }
 
 const ANCHOS = [480, 800, 1200, 1600, 2000, 2560];
 const ANCHO_MAXIMO = 1600;
-const CALIDAD = { avif: 50, webp: 72 } as const;
+const CALIDAD = { avif: 85, webp: 85 } as const;
 
-const { src, alt, sizes, prioritaria = false, anchoMaximo = ANCHO_MAXIMO, aplazada = false, class: clase } = Astro.props;
+const { src, alt, sizes, prioritaria = false, anchoMaximo = ANCHO_MAXIMO, aplazada = false, class: clase, style } = Astro.props;
 
 const mayor = Math.min(src.width, anchoMaximo);
 const anchos = [...new Set([...ANCHOS.filter((ancho) => ancho < mayor), mayor])];
@@ -36,7 +37,7 @@ const alto = Math.round((mayor * src.height) / src.width);
 const atributo = aplazada ? 'data-srcset' : 'srcset';
 ---
 
-<picture class={clase}>
+<picture class={clase} style={style}>
   <source type="image/avif" sizes={sizes} {...{ [atributo]: avif!.srcSet.attribute }} />
   <source type="image/webp" sizes={sizes} {...{ [atributo]: webp!.srcSet.attribute }} />
   <img

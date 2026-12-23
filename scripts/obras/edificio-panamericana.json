@@ -1,12 +1,9 @@
 {
   "origen": "Edificio Panamericana",
   "nombre": "Edificio Panamericana",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Providencia",
+  "ubicacion": "Providencia, Santiago",
+  "texto": "Ubicado en Los Leones 1071, comuna de Providencia, 386 m² construidos",
   "categoria": "edificios",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 7
 }

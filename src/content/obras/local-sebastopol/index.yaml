@@ -1,6 +1,7 @@
 nombre: "Local Sebastopol"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "San Miguel"
+ubicacion: "San Miguel, Santiago"
+texto: "Local comercial ubicado en Sebastopol 596-B, comuna de San Miguel, 329 m² construidos"
 categoria: comercial
 orden: 9
 portada: foto-01

@@ -1,0 +1,89 @@
+---
+// Nombre de la oficina y sus integrantes, tal como se ven en el centro de la portada.
+// Lo comparten la portada y el pie para que nunca diverjan.
+import { sitio } from '../config/site';
+
+interface Props {
+  /** En la portada el nombre es el título principal de la página (h1); en el pie, un párrafo. */
+  titulo?: boolean;
+  /** Sobre una fotografía los integrantes llevan un halo que asegura su contraste. */
+  sobreFoto?: boolean;
+}
+
+const { titulo = false, sobreFoto = false } = Astro.props;
+const Nombre = titulo ? 'h1' : 'p';
+---
+
+<div class:list={['nombre-oficina', { 'sobre-foto': sobreFoto }]}>
+  <Nombre class="titular nombre">Bueno Valdivia<br /><span class="sub">Arquitectos</span></Nombre>
+  <ul class="integrantes">
+    {
+      sitio.integrantes.map((integrante, i) => (
+        <li>
+          {i > 0 && <span class="separador" aria-hidden="true">–</span>}
+          {integrante}
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .nombre-oficina {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+  }
+
+  .nombre {
+    font-size: var(--titulo-portada);
+    line-height: 1;
+  }
+
+  /* "Arquitectos" a la mitad de "BUENO VALDIVIA", sin mayúsculas forzadas. */
+  .sub {
+    display: block;
+    margin-top: 0.25em;
+    font-size: 0.5em;
+    letter-spacing: 0.06em;
+    text-transform: none;
+  }
+
+  /* Los tres integrantes en una línea; en pantallas estrechas se parte entre uno y otro, nunca dentro de un nombre. */
+  .integrantes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 0.5em;
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    list-style: none;
+  }
+
+  /* Texto pequeño sobre fotografía: el halo azul asegura 4,5:1 aunque caiga sobre una zona clara. */
+  .sobre-foto .integrantes {
+    text-shadow: 0 0 10px rgb(13 24 40 / 0.6);
+  }
+
+  .integrantes li {
+    white-space: nowrap;
+  }
+
+  .separador {
+    margin-right: 0.5em;
+  }
+
+  @media (min-width: 720px) {
+    .nombre-oficina {
+      gap: 20px;
+    }
+
+    .integrantes {
+      font-size: 15px;
+    }
+  }
+</style>

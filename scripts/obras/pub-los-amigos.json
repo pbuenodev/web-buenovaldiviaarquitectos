@@ -1,12 +1,9 @@
 {
   "origen": "Pub Los Amigos",
   "nombre": "Pub Los Amigos",
-  "ciudad": "Por confirmar",
-  "ubicacion": "Por confirmar",
+  "ciudad": "Providencia",
+  "ubicacion": "Barrio Bellavista, Providencia, Santiago",
+  "texto": "Restaurante ubicado en Constitución 151, Providencia, barrio Bellavista, 320 m² construidos",
   "categoria": "comercial",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 12
 }

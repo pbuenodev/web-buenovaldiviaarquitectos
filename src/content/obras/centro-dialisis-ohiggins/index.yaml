@@ -1,6 +1,7 @@
 nombre: "Centro de Diálisis O'Higgins"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Cerro Navia"
+ubicacion: "Cerro Navia, Santiago"
+texto: "Ubicado en O'Higgins 948, comuna de Cerro Navia"
 categoria: comercial
 orden: 19
 portada: foto-01

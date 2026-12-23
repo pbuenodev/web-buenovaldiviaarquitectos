@@ -2,12 +2,9 @@
   "origen": "Casa en La Foresta de Zapallar",
   "nombre": "Casa en La Foresta de Zapallar",
   "ciudad": "Zapallar",
-  "ubicacion": "Por confirmar",
+  "ubicacion": "La Foresta de Zapallar, Región de Valparaíso",
+  "texto": "Vivienda unifamiliar en construcción",
   "categoria": "casas",
-  "pendientes": [
-    "ciudad",
-    "ubicacion"
-  ],
   "orden": 13,
   "repetidas": [
     [
@@ -18,5 +15,6 @@
       "03.webp",
       "04.webp"
     ]
-  ]
+  ],
+  "portada": "foto-10"
 }

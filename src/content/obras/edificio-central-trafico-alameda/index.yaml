@@ -1,6 +1,7 @@
 nombre: "Edificio Central Tráfico Alameda"
-ciudad: "Por confirmar" # PREGUNTA ABIERTA
-ubicacion: "Por confirmar" # PREGUNTA ABIERTA
+ciudad: "Santiago" # PREGUNTA ABIERTA
+ubicacion: "Exposición 295, Santiago"
+texto: "Edificio de 1.110 m², ubicado en Exposición 295, de los Ferrocarriles del Estado"
 categoria: edificios
 orden: 6
 portada: foto-01
